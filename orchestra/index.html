@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a10">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Electronic Orchestra — Yorkshire Modular Society</title>
+<style>
+:root{color-scheme:dark;--bg:#090a10;--panel:#11121b;--line:#292c3a;--fg:#e7e8ee;--muted:#a2a6b7;--dim:#777e91;--purple:#a9a4df;--green:#88c9b6;--danger:#e7a4ac;--accent:var(--purple)}
+*{box-sizing:border-box}html{min-height:100%;background:var(--bg)}body{margin:0;min-height:100vh;min-height:100svh;color:var(--fg);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 12% 0%,#28243d70,transparent 55%),radial-gradient(ellipse at 100% 100%,#173d3a42,transparent 60%),var(--bg)}
+button,input{font:inherit}button,a,input{-webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:4px}a{color:var(--fg);text-decoration:none}button{cursor:pointer;border:1px solid var(--line);border-radius:9px;min-height:48px;padding:12px 16px;background:#1b1d28;color:var(--fg);font-weight:600;touch-action:manipulation}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.42;cursor:not-allowed}.primary{background:var(--accent);border-color:transparent;color:#12121a}.quiet{background:transparent;color:var(--muted)}.danger{color:var(--danger)}.full{width:100%}.actions{display:flex;gap:9px;flex-wrap:wrap}.actions>*{flex:1}.wrap{max-width:860px;margin:auto;padding:36px 22px max(36px,env(safe-area-inset-bottom))}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:32px}.brand{font-size:11px;letter-spacing:.17em;text-transform:uppercase;color:var(--muted)}.back{font-size:12px;color:var(--muted)}.heading{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}h1{font-weight:500;letter-spacing:-.035em;font-size:clamp(29px,6vw,43px);line-height:1.1;margin:0}h2{font-size:16px;font-weight:560;margin:0}p{color:var(--muted);margin:0}.tag{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap;border:1px solid var(--line);border-radius:100px;padding:7px 12px;background:#0c0d15b3}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}.tag[data-state="live"] .dot,.dot.online{background:var(--green);box-shadow:0 0 11px #88c9b64c}.tag[data-state="busy"] .dot{background:#dfc28f}.tag[data-state="error"] .dot{background:var(--danger)}
+.status{font-size:13px;min-height:26px;margin-bottom:14px;color:var(--muted)}.panel{background:linear-gradient(135deg,#151621e8,#101119ee);border:1px solid var(--line);border-radius:14px;padding:21px}.stack{display:grid;gap:14px}.section-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.small{font-size:12px;color:var(--muted)}.kicker{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}.linkline{display:flex;gap:8px;margin-top:13px;align-items:stretch}.linkline input{flex:1;min-width:0}.linkline button{white-space:nowrap}.field, input[type="text"],input[type="url"]{display:block;width:100%;border:1px solid var(--line);background:#090a1288;border-radius:8px;color:var(--fg);padding:12px;font-size:16px;min-height:48px;outline:none}.field::placeholder{color:var(--dim)}.field:focus{border-color:var(--accent)}.labelrow{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-bottom:9px}.reading{font-variant-numeric:tabular-nums;color:var(--fg);font-weight:600}.slider{width:100%;accent-color:var(--accent);margin:0;min-height:38px;display:block;touch-action:pan-y}.voice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.voice{--accent:var(--purple);min-width:0}.voice[data-slot="1"]{--accent:var(--green)}.voice-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.voice-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:17px;min-width:0}.presence{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);white-space:nowrap}.voice-readout{display:flex;align-items:end;justify-content:space-between;gap:10px;margin-top:20px}.note{font-size:40px;font-weight:450;line-height:1;letter-spacing:-.045em}.hz{font-size:12px;color:var(--muted);margin-top:7px;font-variant-numeric:tabular-nums}.gate-state{font:600 11px/1.2 system-ui;letter-spacing:.10em;color:var(--dim);padding:7px 9px;border:1px solid var(--line);border-radius:6px}.voice[data-playing="true"] .gate-state{color:var(--accent);border-color:var(--accent)}.meter{height:7px;border-radius:9px;background:#080a11;overflow:hidden;margin-top:18px}.meter span{height:100%;width:0;display:block;background:var(--accent);border-radius:9px;transition:width 110ms linear}.level-text{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums}
+.master{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}.master-buttons{display:flex;gap:8px}.controller{--accent:var(--purple)}.controller[data-slot="1"]{--accent:var(--green)}.control-columns{display:grid;gap:18px;margin-top:19px}.hero-note{display:flex;gap:12px;align-items:baseline}.hero-note .note{font-size:64px}.gate{min-height:92px;font-size:21px;border:1px solid var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,#0b0d15);transition:background .15s,color .15s;user-select:none}.gate[aria-pressed="true"]{background:var(--accent);color:#0a0c13}.gate:disabled{border-color:var(--line)}.foot{margin:23px 0 0;text-align:center;font-size:11px;color:var(--dim)}.join-panel{max-width:470px;margin:0 auto}.join-panel label{display:block;margin-top:16px;margin-bottom:7px;color:var(--muted);font-size:13px}.join-panel .actions{margin-top:18px}.help{font-size:13px;line-height:1.6;margin-top:12px}.error{color:var(--danger)!important}.roomfull{color:var(--danger)}[hidden]{display:none!important}
+@media(max-width:600px){.wrap{padding:23px 16px max(24px,env(safe-area-inset-bottom))}.top{margin-bottom:25px}.panel{padding:17px}.voice-grid{gap:9px}.voice-grid .panel{padding:13px}.voice-name{font-size:14px}.presence{font-size:10px}.voice-head{flex-wrap:wrap}.note{font-size:34px}.voice-readout{margin-top:16px;gap:4px;flex-wrap:wrap}.master{grid-template-columns:1fr;gap:9px}.master-buttons button{flex:1}.linkline{flex-wrap:wrap}.linkline input{flex:1 1 100%}.linkline button{flex:1}.gate{min-height:82px}.hero-note .note{font-size:58px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+<main class="wrap">
+  <header class="top"><a class="brand" href="/">Yorkshire Modular Society</a><a class="back" href="/toys/">← Toys</a></header>
+  <div class="heading"><h1>Electronic Orchestra</h1><div id="badge" class="tag" data-state="idle"><i class="dot"></i><span id="badgeText">Not connected</span></div></div>
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+  <section id="hostUI" class="stack" hidden>
+    <div class="panel" id="setup">
+      <div class="section-heading"><h2>Host a session</h2><span class="small">2 players</span></div>
+      <p class="help">Use this screen on the computer connected to your speakers. Start quietly, then share the invite with both phones.</p>
+      <button class="primary full" id="start" style="margin-top:16px">Start session &amp; audio</button>
+    </div>
+    <div class="panel" id="invitePanel" hidden>
+      <div class="section-heading"><h2>Invite players</h2><span id="count" class="small">0 / 2 connected</span></div>
+      <p class="small">Open this same private link on both phones. Keep this host tab open.</p>
+      <div class="linkline"><input id="invite" type="text" readonly aria-label="Private session invitation link"><button id="copy">Copy link</button></div>
+    </div>
+    <div class="voice-grid" id="hostVoices"></div>
+    <div class="panel master">
+      <div><div class="labelrow"><label for="master">Master volume</label><output class="reading" id="masterValue">40%</output></div><input class="slider" id="master" type="range" min="0" max="100" value="40" disabled></div>
+      <div class="master-buttons"><button id="mute" class="quiet" disabled>Mute</button><button id="panic" class="danger" disabled>Stop all</button></div>
+      <p class="small" id="audioStatus">Audio is not running.</p><button class="quiet" id="end" disabled>End session</button>
+    </div>
+  </section>
+  <section id="joinUI" class="stack" hidden>
+    <div class="panel join-panel">
+      <h2 id="joinHeading">Join a session</h2>
+      <p id="joinHelp" class="help">Paste the invite link from the host computer.</p>
+      <label for="name">Your name</label><input class="field" id="name" type="text" maxlength="24" autocomplete="nickname" placeholder="YMS / BELWARP">
+      <div id="roomField"><label for="room">Session invite link</label><input class="field" id="room" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste invite link"></div>
+      <div class="actions"><button class="primary" id="join">Join session</button></div>
+      <p class="help"><a href="?host=1">Hosting on a computer? Open host mode →</a></p>
+    </div>
+  </section>
+  <section id="playerUI" class="stack" hidden>
+    <div class="panel controller" id="controller">
+      <div class="section-heading"><div><span class="kicker">Your oscillator</span><h2 id="yourName" style="margin-top:4px">Player</h2></div><span class="small" id="yourSlot"></span></div>
+      <div class="hero-note"><span class="note" id="yourNote">A3</span><span class="hz" id="yourHz">220.0 Hz</span></div>
+      <div class="control-columns">
+        <div><div class="labelrow"><label for="pitch">Pitch</label><output class="reading" id="pitchValue">A3</output></div><input class="slider" id="pitch" type="range" min="45" max="72" step="1" value="57"></div>
+        <div><div class="labelrow"><label for="level">Volume</label><output class="reading" id="levelValue">30%</output></div><input class="slider" id="level" type="range" min="0" max="100" value="30"></div>
+        <button class="gate full" id="gate" aria-pressed="false">Play tone</button>
+      </div>
+      <p class="help" id="playerAudio">Sound is generated on the host computer, not this phone.</p>
+    </div>
+    <div class="voice-grid" id="playerVoices"></div>
+    <button class="quiet full" id="leave">Leave session</button>
+  </section>
+  <footer class="foot">Prototype 0.1 · Two voices · Shared audio engine</footer>
+</main>
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const PROTOCOL=1, CAP=2, TIMEOUT=8000;
+const isHost=new URLSearchParams(location.search).get("host")==="1";
+const emptyVoice=i=>({name:"Waiting for player",connected:false,note:i===0?57:64,level:30,gate:false});
+const noteName=n=>["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"][n%12]+(Math.floor(n/12)-1);
+const hz=n=>440*Math.pow(2,(n-69)/12);
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+const int=(n,min,max,fallback)=>Number.isFinite(n)?Math.round(clamp(n,min,max)):fallback;
+const randomHex=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("");
+const safeName=x=>(typeof x==="string"?x.trim().slice(0,24):"")||"Player";
+const validId=x=>typeof x==="string"&&/^yms-orchestra-[a-f0-9]{32}$/.test(x);
+const validToken=x=>typeof x==="string"&&/^[a-f0-9]{32}$/.test(x);
+let peer=null, token="", active=false, muted=false, hostReady=false, slots=[null,null], voices=[emptyVoice(0),emptyVoice(1)];
+let ctx=null, master=null, audioVoices=[], compressor=null, masterLevel=.4, sessionEpoch=0;
+let connection=null, ownSlot=-1, own={note:57,level:30,gate:false}, joining=false, lastHost=0, attempt=0, sendTimer=0, pending={}, joinTimer=0, initialInvite=null;
+let lastSent=0, remoteMuted=false, remoteAudio=false;
+function status(message,state="idle",badge="Not connected") {
+  $("status").textContent=message; $("status").classList.toggle("error",state==="error");
+  $("badge").dataset.state=state; $("badgeText").textContent=badge;
+}
+function setView(which) {
+  $("hostUI").hidden=which!=="host"; $("joinUI").hidden=which!=="join"; $("playerUI").hidden=which!=="player";
+}
+function makeCard(i) {
+  const el=document.createElement("article");
+  el.className="panel voice";el.dataset.slot=i;el.dataset.playing="false";
+  el.innerHTML='<div class="voice-head"><div class="voice-name">Waiting for player</div><div class="presence"><i class="dot"></i><span>Empty</span></div></div><div class="voice-readout"><div><div class="note">—</div><div class="hz">No signal</div></div><span class="gate-state">OFF</span></div><div class="meter"><span></span></div><div class="level-text"><span>Level</span><span>—</span></div>';
+  return el;
+}
+const cards={};
+for(const id of ["hostVoices","playerVoices"]){cards[id]=[0,1].map(i=>{const card=makeCard(i);$(id).append(card);return card;});}
+function renderCards(id,list,roomMuted=false){
+  list.forEach((v,i)=>{
+    const c=cards[id][i], playing=v.connected&&v.gate&&!roomMuted;
+    c.dataset.playing=String(playing);
+    c.querySelector(".voice-name").textContent=v.connected?v.name:"Waiting for player";
+    c.querySelector(".presence span").textContent=v.connected?"Connected":"Empty";
+    c.querySelector(".presence .dot").classList.toggle("online",v.connected);
+    c.querySelector(".note").textContent=v.connected?noteName(v.note):"—";
+    c.querySelector(".hz").textContent=v.connected?hz(v.note).toFixed(1)+" Hz":"No signal";
+    c.querySelector(".gate-state").textContent=playing?"ON":v.connected&&v.gate?"MUTED":"OFF";
+    c.querySelector(".meter span").style.width=playing?v.level+"%":"0";
+    c.querySelector(".level-text span:last-child").textContent=v.connected?v.level+"%":"—";
+  });
+}
+function audioState(){return active&&ctx&&ctx.state==="running";}
+function applyAudio(){
+  if(!ctx||!master)return;
+  const t=ctx.currentTime;
+  master.gain.setTargetAtTime(muted||!active?0:masterLevel,t,.025);
+  audioVoices.forEach((a,i)=>{
+    const v=voices[i];
+    a.osc.frequency.setTargetAtTime(hz(v.note),t,.018);
+    a.gain.gain.setTargetAtTime(v.connected&&v.gate&&!muted&&active?.16*v.level/100:0,t,.035);
+  });
+  $("audioStatus").textContent=audioState()?(muted?"Audio muted.":"Audio running · sine waves"):"Audio suspended. Tap Start audio to resume.";
+}
+async function initAudio(){
+  if(ctx){await ctx.resume();return;}
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio)throw new Error("Web Audio is not supported in this browser.");
+  ctx=new Audio();
+  master=ctx.createGain();master.gain.value=0;
+  compressor=ctx.createDynamicsCompressor();compressor.threshold.value=-12;compressor.ratio.value=12;
+  master.connect(compressor);compressor.connect(ctx.destination);
+  audioVoices=voices.map(v=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.value=hz(v.note);gain.gain.value=0;osc.connect(gain);gain.connect(master);osc.start();return {osc,gain};});
+  await ctx.resume();
+  ctx.onstatechange=()=>{if(active){applyAudio();broadcast();$("start").hidden=ctx.state==="running";$("setup").hidden=ctx.state==="running";$("start").textContent="Resume audio";}};
+}
+function send(c,data){try{if(c&&c.open){c.send({...data,v:PROTOCOL});return true;}}catch(_){}return false;}
+function snapshot(type="state"){
+  return {type,voices:voices.map(v=>({...v})),muted,audio:!!audioState()};
+}
+function broadcast(type="state"){slots.forEach(s=>{if(s&&s.accepted)send(s.conn,snapshot(type));});}
+function refreshHost(){
+  const count=voices.filter(v=>v.connected).length;
+  $("count").textContent=count+" / "+CAP+" connected";
+  $("mute").textContent=muted?"Unmute":"Mute";
+  $("masterValue").textContent=Math.round(masterLevel*100)+"%";
+  renderCards("hostVoices",voices,muted||!audioState());
+  applyAudio();
+}
+function dropSlot(i,c){
+  if(!slots[i]||slots[i].conn!==c)return;
+  slots[i]=null;voices[i]=emptyVoice(i);
+  try{c.close();}catch(_){}
+  refreshHost();broadcast();
+}
+function refuse(c,message){
+  send(c,{type:"reject",message});setTimeout(()=>{try{c.close();}catch(_){}},250);
+}
+function acceptConnection(c){
+  let index=-1;
+  const cleanup=()=>{clearTimeout(timer);if(index>=0)dropSlot(index,c);};
+  const timer=setTimeout(()=>{if(index<0){try{c.close();}catch(_){}}},6000);
+  c.on("data",d=>{
+    if(!active||!d||typeof d!=="object"||d.v!==PROTOCOL)return;
+    if(index<0){
+      if(d.type!=="hello")return;
+      if(d.token!==token){refuse(c,"Invalid session invite.");return;}
+      index=slots.findIndex(s=>s===null);
+      if(index===-1){refuse(c,"This room already has two players.");return;}
+      clearTimeout(timer);
+      slots[index]={conn:c,last:Date.now(),accepted:true};
+      voices[index]={...emptyVoice(index),name:safeName(d.name),connected:true};
+      send(c,{...snapshot("welcome"),slot:index});
+      refreshHost();broadcast();return;
+    }
+    const s=slots[index];if(!s||s.conn!==c)return;
+    s.last=Date.now();
+    if(d.type==="ping"){send(c,{type:"pong"});return;}
+    if(d.type==="leave"){dropSlot(index,c);return;}
+    if(d.type==="control"){
+      const v=voices[index];
+      if("note" in d)v.note=int(d.note,45,72,v.note);
+      if("level" in d)v.level=int(d.level,0,100,v.level);
+      if(typeof d.gate==="boolean")v.gate=d.gate;
+      refreshHost();broadcast();
+    }
+  });
+  c.on("close",cleanup);c.on("error",cleanup);
+}
+function setHostControls(enabled){
+  for(const id of ["master","mute","panic","end"])$(id).disabled=!enabled;
+}
+function endHost(reason="Session ended. Start a new session to invite players again.",error=false){
+  sessionEpoch++;active=false;hostReady=false;muted=true;
+  const old=slots;slots=[null,null];voices=[emptyVoice(0),emptyVoice(1)];
+  old.forEach(s=>{if(s){send(s.conn,{type:"ended"});try{s.conn.close();}catch(_){}}});
+  if(peer){try{peer.destroy();}catch(_){}peer=null;}
+  applyAudio();refreshHost();$("invitePanel").hidden=true;$("setup").hidden=false;$("start").hidden=false;$("start").disabled=false;$("start").textContent="Start session & audio";setHostControls(false);
+  $("audioStatus").textContent="Audio stopped.";
+  if(ctx){const oldCtx=ctx;ctx=null;master=null;audioVoices=[];compressor=null;try{oldCtx.close().catch(()=>{});}catch(_){}}
+  status(reason,error?"error":"idle",error?"Connection error":"Not connected");
+}
+async function startHost(){
+  if(active){
+    try{await initAudio();applyAudio();broadcast();$("setup").hidden=true;}catch(e){status(e.message,"error","Audio error");}
+    return;
+  }
+  if(typeof Peer!=="function"){status("Connection library could not load. Refresh the page and check your internet connection.","error","Unavailable");return;}
+  $("start").disabled=true;status("Opening the shared room…","busy","Starting");
+  const epoch=++sessionEpoch;
+  try{
+    await initAudio();
+    if(ctx.state!=="running")throw new Error("Audio did not start. Tap Start session again.");
+    if(epoch!==sessionEpoch)return;
+    active=true;muted=false;token=randomHex();
+    const id="yms-orchestra-"+randomHex();
+    const p=new Peer(id,{secure:true});peer=p;
+    const timer=setTimeout(()=>{if(peer===p&&!hostReady)endHost("Could not reach the connection service. Check your network and try again.",true);},13000);
+    p.on("open",assigned=>{
+      if(peer!==p||!active)return;clearTimeout(timer);hostReady=true;
+      const url=new URL(location.href);url.search="";url.hash="id="+assigned+"&key="+token;
+      $("invite").value=url.href;$("invitePanel").hidden=false;$("setup").hidden=true;$("start").disabled=false;setHostControls(true);refreshHost();
+      status("Room ready. Share the invite with both players.","live","Hosting");
+    });
+    p.on("connection",c=>{if(peer===p&&active)acceptConnection(c);else c.close();});
+    p.on("disconnected",()=>{if(peer!==p||!active)return;status("Signalling temporarily offline. Existing players may continue; reconnecting…","busy","Reconnecting");try{p.reconnect();}catch(_){}});
+    p.on("close",()=>{if(peer===p&&active)endHost("The connection service closed. Start a new room.",true);});
+    p.on("error",e=>{if(peer!==p||!active)return;if(!hostReady||p.destroyed)endHost("Room connection failed. "+(e.type||"Try again."),true);else status("Connection service warning. Existing players may continue.","busy","Network warning");});
+  }catch(e){endHost(e.message||"Could not start the room.",true);}
+}
+function parseInvite(raw){
+  try{
+    const url=new URL(raw,location.href),params=new URLSearchParams(url.hash.slice(1));
+    const id=params.get("id"),key=params.get("key");
+    return validId(id)&&validToken(key)?{id,key}:null;
+  }catch(_){return null;}
+}
+function renderOwn(){
+  $("controller").dataset.slot=ownSlot;
+  $("yourSlot").textContent="Voice "+(ownSlot+1);
+  $("yourNote").textContent=noteName(own.note);$("yourHz").textContent=hz(own.note).toFixed(1)+" Hz";
+  $("pitch").value=own.note;$("pitchValue").textContent=noteName(own.note);
+  $("level").value=own.level;$("levelValue").textContent=own.level+"%";
+  $("gate").setAttribute("aria-pressed",String(own.gate));$("gate").textContent=own.gate?"Stop tone":"Play tone";
+  $("playerAudio").textContent=!remoteAudio?"Host audio is suspended. Your phone is a controller only.":remoteMuted?"Host has muted the room. Your phone is a controller only.":"Sound plays on the host computer, not this phone.";
+}
+function acceptSnapshot(d){
+  if(!Array.isArray(d.voices)||d.voices.length!==2)return false;
+  voices=d.voices.map((v,i)=>({connected:!!v?.connected,name:safeName(v?.name),note:int(v?.note,45,72,emptyVoice(i).note),level:int(v?.level,0,100,30),gate:!!v?.gate}));
+  remoteMuted=!!d.muted;remoteAudio=!!d.audio;
+  renderCards("playerVoices",voices,remoteMuted||!remoteAudio);
+  if(ownSlot>=0){
+    if(d.type==="welcome"||d.type==="reset"){
+      const v=voices[ownSlot];own={note:v.note,level:v.level,gate:v.gate};
+      if(d.type==="reset"){pending={};clearTimeout(sendTimer);sendTimer=0;}
+    }
+    $("yourName").textContent=voices[ownSlot].name;
+    renderOwn();
+  }
+  return true;
+}
+function flush(){
+  clearTimeout(sendTimer);sendTimer=0;
+  if(!connection||ownSlot<0)return;
+  if(Object.keys(pending).length){send(connection,{type:"control",...pending});pending={};lastSent=Date.now();}
+}
+function changeControl(changes,immediate=false){
+  if(ownSlot<0||!connection?.open)return;
+  own={...own,...changes};pending={...pending,...changes};renderOwn();
+  const wait=40-(Date.now()-lastSent);
+  if(immediate||wait<=0){flush();}else if(!sendTimer)sendTimer=setTimeout(flush,wait);
+}
+function resetPlayer(message,state="idle"){
+  attempt++;joining=false;ownSlot=-1;own.gate=false;pending={};clearTimeout(sendTimer);sendTimer=0;clearTimeout(joinTimer);
+  const c=connection,p=peer;connection=null;peer=null;
+  if(c){try{c.close();}catch(_){}}
+  if(p){try{p.destroy();}catch(_){}}
+  $("join").disabled=false;setView("join");$("join").textContent="Join session";
+  status(message,state,state==="error"?"Disconnected":"Not connected");
+}
+function connectPlayer(){
+  if(joining||ownSlot>=0)return;
+  if(typeof Peer!=="function"){status("Connection library could not load. Refresh and try again.","error","Unavailable");return;}
+  const invite=initialInvite||parseInvite($("room").value.trim());
+  if(!invite){status("A valid session invite link is required.","error","Invite required");return;}
+  const name=$("name").value.trim();
+  if(!name){status("Enter your name first.","error","Name required");$("name").focus();return;}
+  try{sessionStorage.setItem("orchestra-name",safeName(name));}catch(_){}
+  joining=true;$("join").disabled=true;status("Finding the host…","busy","Joining");$("join").textContent="Connecting…";
+  const current=++attempt;
+  joinTimer=setTimeout(()=>{if(attempt===current&&ownSlot<0)resetPlayer("Could not reach the host. Make sure the room is still open, check your network, then try again.","error");},16000);
+  try{
+    const p=new Peer({secure:true});peer=p;
+    p.on("open",()=>{
+      if(attempt!==current)return;
+      const c=p.connect(invite.id,{reliable:true,serialization:"json"});connection=c;
+      c.on("open",()=>{if(attempt===current)send(c,{type:"hello",token:invite.key,name:safeName(name)});});
+      c.on("data",d=>{
+        if(attempt!==current||!d||typeof d!=="object"||d.v!==PROTOCOL)return;
+        lastHost=Date.now();
+        if(d.type==="reject"){resetPlayer(typeof d.message==="string"?d.message:"The room rejected this connection.","error");return;}
+        if(d.type==="ended"){resetPlayer("The host ended this session.","idle");return;}
+        if(d.type==="welcome"&&ownSlot<0&&Number.isInteger(d.slot)&&d.slot>=0&&d.slot<CAP){
+          ownSlot=d.slot;
+          if(!acceptSnapshot(d)){resetPlayer("Invalid room response.","error");return;}
+          joining=false;clearTimeout(joinTimer);setView("player");status("Connected to the shared room.","live","Connected");return;
+        }
+        if(ownSlot>=0&&(d.type==="state"||d.type==="reset"))acceptSnapshot(d);
+      });
+      c.on("close",()=>{if(attempt===current)resetPlayer("Connection to the host was lost. Rejoin to continue.","error");});
+      c.on("error",()=>{if(attempt===current)resetPlayer("Could not connect to the host. Try rejoining.","error");});
+    });
+    p.on("disconnected",()=>{if(attempt===current&&!p.destroyed){try{p.reconnect();}catch(_){}}});
+    p.on("error",e=>{if(attempt===current&&(ownSlot<0||p.destroyed))resetPlayer(e.type==="peer-unavailable"?"Host not found. Check that the invite is current and the host is open.":"Connection failed. Check your network and try again.","error");});
+  }catch(_){resetPlayer("Could not open a connection. Please try again.","error");}
+}
+$("start").addEventListener("click",startHost);
+$("end").addEventListener("click",()=>endHost());
+$("copy").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText($("invite").value);$("copy").textContent="Copied";setTimeout(()=>$("copy").textContent="Copy link",1400);}
+  catch(_){$("invite").focus();$("invite").select();status("Select and copy the invite link manually.","live","Hosting");}
+});
+$("master").addEventListener("input",e=>{masterLevel=Number(e.target.value)/100;refreshHost();});
+$("mute").addEventListener("click",()=>{muted=!muted;refreshHost();broadcast();});
+$("panic").addEventListener("click",()=>{muted=true;voices.forEach(v=>v.gate=false);refreshHost();broadcast("reset");});
+$("join").addEventListener("click",connectPlayer);
+$("pitch").addEventListener("input",e=>changeControl({note:Number(e.target.value)}));
+$("level").addEventListener("input",e=>changeControl({level:Number(e.target.value)}));
+$("gate").addEventListener("click",()=>changeControl({gate:!own.gate},true));
+$("leave").addEventListener("click",()=>{send(connection,{type:"leave"});resetPlayer("You left the session.");});
+document.addEventListener("visibilitychange",()=>{if(!isHost&&document.hidden&&ownSlot>=0&&own.gate)changeControl({gate:false},true);});
+window.addEventListener("pagehide",()=>{if(isHost){if(active)endHost("Session ended when the host page closed.");}else if(connection||joining){send(connection,{type:"leave"});resetPlayer("You left the session.");}});
+setInterval(()=>{
+  if(isHost&&active){slots.forEach((s,i)=>{if(s&&Date.now()-s.last>TIMEOUT)dropSlot(i,s.conn);});}
+  else if(!isHost&&ownSlot>=0){if(Date.now()-lastHost>TIMEOUT){resetPlayer("Host stopped responding. Rejoin the session.","error");}else send(connection,{type:"ping"});}
+},1500);
+if(isHost){
+  setView("host");renderCards("hostVoices",voices);status("Start a new session on this computer.","idle","Host ready");
+}else{
+  initialInvite=parseInvite(location.href);setView("join");
+  try{$("name").value=sessionStorage.getItem("orchestra-name")||"";}catch(_){}
+  if(initialInvite){$("roomField").hidden=true;$("joinHelp").textContent="You've been invited to a two-player session. Enter your name to connect.";}
+  status(initialInvite?"Invite received.":"Join with a link from the host computer.","idle","Not connected");
+}
+})();
+</script>
+</body>
+</html>
