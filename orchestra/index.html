@@ -10,13 +10,14 @@
 <style>
 :root{color-scheme:dark;--bg:#090a10;--panel:#11121b;--line:#292c3a;--fg:#e7e8ee;--muted:#a2a6b7;--dim:#777e91;--purple:#a9a4df;--green:#88c9b6;--danger:#e7a4ac;--accent:var(--purple)}
 *{box-sizing:border-box}html{min-height:100%;background:var(--bg)}body{margin:0;min-height:100vh;min-height:100svh;color:var(--fg);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 12% 0%,#28243d70,transparent 55%),radial-gradient(ellipse at 100% 100%,#173d3a42,transparent 60%),var(--bg)}
-button,input{font:inherit}button,a,input{-webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:4px}a{color:var(--fg);text-decoration:none}button{cursor:pointer;border:1px solid var(--line);border-radius:9px;min-height:48px;padding:12px 16px;background:#1b1d28;color:var(--fg);font-weight:600;touch-action:manipulation}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.42;cursor:not-allowed}.primary{background:var(--accent);border-color:transparent;color:#12121a}.quiet{background:transparent;color:var(--muted)}.danger{color:var(--danger)}.full{width:100%}.actions{display:flex;gap:9px;flex-wrap:wrap}.actions>*{flex:1}.wrap{max-width:860px;margin:auto;padding:36px 22px max(36px,env(safe-area-inset-bottom))}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:32px}.brand{font-size:11px;letter-spacing:.17em;text-transform:uppercase;color:var(--muted)}.back{font-size:12px;color:var(--muted)}.heading{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}h1{font-weight:500;letter-spacing:-.035em;font-size:clamp(29px,6vw,43px);line-height:1.1;margin:0}h2{font-size:16px;font-weight:560;margin:0}p{color:var(--muted);margin:0}.tag{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap;border:1px solid var(--line);border-radius:100px;padding:7px 12px;background:#0c0d15b3}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}.tag[data-state="live"] .dot,.dot.online{background:var(--green);box-shadow:0 0 11px #88c9b64c}.tag[data-state="busy"] .dot{background:#dfc28f}.tag[data-state="error"] .dot{background:var(--danger)}
+button,input,select{font:inherit}button,a,input{-webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:4px}a{color:var(--fg);text-decoration:none}button{cursor:pointer;border:1px solid var(--line);border-radius:9px;min-height:48px;padding:12px 16px;background:#1b1d28;color:var(--fg);font-weight:600;touch-action:manipulation}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.42;cursor:not-allowed}.primary{background:var(--accent);border-color:transparent;color:#12121a}.quiet{background:transparent;color:var(--muted)}.danger{color:var(--danger)}.full{width:100%}.actions{display:flex;gap:9px;flex-wrap:wrap}.actions>*{flex:1}.wrap{max-width:860px;margin:auto;padding:36px 22px max(36px,env(safe-area-inset-bottom))}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:32px}.brand{font-size:11px;letter-spacing:.17em;text-transform:uppercase;color:var(--muted)}.back{font-size:12px;color:var(--muted)}.heading{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}h1{font-weight:500;letter-spacing:-.035em;font-size:clamp(29px,6vw,43px);line-height:1.1;margin:0}h2{font-size:16px;font-weight:560;margin:0}p{color:var(--muted);margin:0}.tag{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap;border:1px solid var(--line);border-radius:100px;padding:7px 12px;background:#0c0d15b3}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}.tag[data-state="live"] .dot,.dot.online{background:var(--green);box-shadow:0 0 11px #88c9b64c}.tag[data-state="busy"] .dot{background:#dfc28f}.tag[data-state="error"] .dot{background:var(--danger)}
 .status{font-size:13px;min-height:26px;margin-bottom:14px;color:var(--muted)}.panel{background:linear-gradient(135deg,#151621e8,#101119ee);border:1px solid var(--line);border-radius:14px;padding:21px}.stack{display:grid;gap:14px}.section-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.small{font-size:12px;color:var(--muted)}.kicker{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}.linkline{display:flex;gap:8px;margin-top:13px;align-items:stretch}.linkline input{flex:1;min-width:0}.linkline button{white-space:nowrap}.field, input[type="text"],input[type="url"]{display:block;width:100%;border:1px solid var(--line);background:#090a1288;border-radius:8px;color:var(--fg);padding:12px;font-size:16px;min-height:48px;outline:none}.field::placeholder{color:var(--dim)}.field:focus{border-color:var(--accent)}.labelrow{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-bottom:9px}.reading{font-variant-numeric:tabular-nums;color:var(--fg);font-weight:600}.slider{width:100%;accent-color:var(--accent);margin:0;min-height:38px;display:block;touch-action:pan-y}.voice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.voice{--accent:var(--purple);min-width:0}.voice[data-slot="1"]{--accent:var(--green)}.voice-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.voice-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:17px;min-width:0}.presence{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);white-space:nowrap}.voice-readout{display:flex;align-items:end;justify-content:space-between;gap:10px;margin-top:20px}.note{font-size:40px;font-weight:450;line-height:1;letter-spacing:-.045em}.hz{font-size:12px;color:var(--muted);margin-top:7px;font-variant-numeric:tabular-nums}.gate-state{font:600 11px/1.2 system-ui;letter-spacing:.10em;color:var(--dim);padding:7px 9px;border:1px solid var(--line);border-radius:6px}.voice[data-playing="true"] .gate-state{color:var(--accent);border-color:var(--accent)}.meter{height:7px;border-radius:9px;background:#080a11;overflow:hidden;margin-top:18px}.meter span{height:100%;width:0;display:block;background:var(--accent);border-radius:9px;transition:width 110ms linear}.level-text{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums}
 .master{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}.master-buttons{display:flex;gap:8px}.controller{--accent:var(--purple)}.controller[data-slot="1"]{--accent:var(--green)}.control-columns{display:grid;gap:18px;margin-top:19px}.hero-note{display:flex;gap:12px;align-items:baseline}.hero-note .note{font-size:64px}.gate{min-height:92px;font-size:21px;border:1px solid var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,#0b0d15);transition:background .15s,color .15s;user-select:none}.gate[aria-pressed="true"]{background:var(--accent);color:#0a0c13}.gate:disabled{border-color:var(--line)}.foot{margin:23px 0 0;text-align:center;font-size:11px;color:var(--dim)}.join-panel{max-width:470px;margin:0 auto}.join-panel label{display:block;margin-top:16px;margin-bottom:7px;color:var(--muted);font-size:13px}.join-panel .actions{margin-top:18px}.help{font-size:13px;line-height:1.6;margin-top:12px}.error{color:var(--danger)!important}.roomfull{color:var(--danger)}[hidden]{display:none!important}
 @media(max-width:600px){.wrap{padding:23px 16px max(24px,env(safe-area-inset-bottom))}.top{margin-bottom:25px}.panel{padding:17px}.voice-grid{gap:9px}.voice-grid .panel{padding:13px}.voice-name{font-size:14px}.presence{font-size:10px}.voice-head{flex-wrap:wrap}.note{font-size:34px}.voice-readout{margin-top:16px;gap:4px;flex-wrap:wrap}.master{grid-template-columns:1fr;gap:9px}.master-buttons button{flex:1}.linkline{flex-wrap:wrap}.linkline input{flex:1 1 100%}.linkline button{flex:1}.gate{min-height:82px}.hero-note .note{font-size:58px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.0/dist/mqtt.min.js" crossorigin="anonymous"></script>
 </head>
 <body>
 <main class="wrap">
@@ -27,6 +28,9 @@ button,input{font:inherit}button,a,input{-webkit-tap-highlight-color:transparent
     <div class="panel" id="setup">
       <div class="section-heading"><h2>Host a session</h2><span class="small">2 players</span></div>
       <p class="help">Use this screen on the computer connected to your speakers. Start quietly, then share the invite with both phones.</p>
+      <div class="labelrow" style="margin-top:17px"><label for="transport">Connection</label></div>
+      <select class="field" id="transport"><option value="direct">Direct (WebRTC)</option><option value="relay">Relay (experimental)</option></select>
+      <p class="small" id="transportHelp" style="margin-top:8px">Best for testing on the same Wi-Fi. If a phone cannot join, try Relay.</p>
       <button class="primary full" id="start" style="margin-top:16px">Start session &amp; audio</button>
     </div>
     <div class="panel" id="invitePanel" hidden>
@@ -85,7 +89,71 @@ const validToken=x=>typeof x==="string"&&/^[a-f0-9]{32}$/.test(x);
 let peer=null, token="", active=false, muted=false, hostReady=false, slots=[null,null], voices=[emptyVoice(0),emptyVoice(1)];
 let ctx=null, master=null, audioVoices=[], compressor=null, masterLevel=.4, sessionEpoch=0;
 let connection=null, ownSlot=-1, own={note:57,level:30,gate:false}, joining=false, lastHost=0, attempt=0, sendTimer=0, pending={}, joinTimer=0, initialInvite=null;
-let lastSent=0, remoteMuted=false, remoteAudio=false;
+let lastSent=0, remoteMuted=false, remoteAudio=false, useRelay=false;
+// Optional relay adapter. Application messages are encrypted using the invitation's
+// random AES key before they are published to the shared, temporary MQTT test broker.
+class Events{
+  constructor(){this.events={};}
+  on(type,fn){(this.events[type]??=[]).push(fn);return this;}
+  emit(type,...args){for(const fn of this.events[type]||[])fn(...args);}
+}
+const enc=new TextEncoder(),dec=new TextDecoder();
+function bytesToB64(bytes){return btoa(String.fromCharCode(...bytes));}
+function b64ToBytes(str){return Uint8Array.from(atob(str),c=>c.charCodeAt(0));}
+class RelayConnection extends Events{
+  constructor(owner,target,id){super();this.owner=owner;this.peer=target;this.id=id;this.open=false;}
+  send(data){if(this.open)this.owner.publish(this.peer,{op:"data",cid:this.id,data});}
+  remoteClose(){if(!this.open&& !this.owner.connections.has(this.id))return;this.open=false;this.owner.connections.delete(this.id);this.emit("close");}
+  close(){if(!this.owner.connections.has(this.id))return;this.owner.publish(this.peer,{op:"close",cid:this.id});this.remoteClose();}
+}
+class RelayPeer extends Events{
+  constructor(room,key,hostMode){
+    super();this.room=room;this.id=hostMode?room:"p-"+randomHex();this.hostMode=hostMode;this.destroyed=false;this.disconnected=false;this.connections=new Map();this.queue=Promise.resolve();this.incoming=Promise.resolve();this.seen=new Map();this.root="yms-orchestra-test/v1/"+room+"/";
+    this.init(key);
+  }
+  async init(key){
+    try{
+      this.key=await crypto.subtle.importKey("raw",Uint8Array.from(key.match(/../g),b=>parseInt(b,16)),{name:"AES-GCM"},false,["encrypt","decrypt"]);
+      if(this.destroyed)return;
+      const client=window.mqtt.connect("wss://broker.emqx.io:8084/mqtt",{clientId:"yms-"+randomHex(),protocolVersion:4,clean:true,connectTimeout:10000,reconnectPeriod:0,keepalive:20,queueQoSZero:false});
+      this.client=client;
+      client.on("connect",()=>client.subscribe(this.root+this.id,{qos:0},(err,granted)=>{if(this.destroyed)return;if(err||granted?.[0]?.qos===128){this.emit("error",{type:"relay subscription failed"});}else this.emit("open",this.id);}));
+      client.on("message",(topic,payload)=>{if(!this.destroyed&&topic===this.root+this.id&&payload.length<10000){this.incoming=this.incoming.then(()=>this.receive(topic,payload)).catch(()=>{});}});
+      client.on("error",()=>{if(!this.destroyed)this.emit("error",{type:"relay network error"});});
+      client.on("close",()=>{if(!this.destroyed){this.destroyed=true;for(const c of this.connections.values())c.remoteClose();this.emit("close");this.emit("error",{type:"relay closed"});}});
+    }catch(_){if(!this.destroyed)this.emit("error",{type:"relay unavailable"});}
+  }
+  publish(dest,obj){
+    const topic=this.root+dest;
+    this.queue=this.queue.then(async()=>{
+      if(!this.client?.connected||!this.key)return;
+      const iv=crypto.getRandomValues(new Uint8Array(12)),raw=enc.encode(JSON.stringify({...obj,from:this.id}));
+      const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:enc.encode(topic)},this.key,raw);
+      this.client.publish(topic,bytesToB64(iv)+"."+bytesToB64(new Uint8Array(cipher)),{qos:0,retain:false});
+    }).catch(()=>{});
+  }
+  async receive(topic,payload){
+    const [nonce,cipher]=payload.toString().split(".");if(!nonce||!cipher||this.seen.has(nonce))return;
+    const iv=b64ToBytes(nonce);if(iv.length!==12)return;
+    try{
+      const clear=await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:enc.encode(topic)},this.key,b64ToBytes(cipher));
+      if(this.destroyed)return;
+      this.seen.set(nonce,Date.now());if(this.seen.size>4000)this.seen.delete(this.seen.keys().next().value);
+      const d=JSON.parse(dec.decode(clear));
+      if(typeof d.cid!=="string"||!(/^[a-f0-9]{32}$/).test(d.cid)||typeof d.from!=="string")return;
+      if(d.op==="connect"&&this.hostMode&&/^p-[a-f0-9]{32}$/.test(d.from)&&!this.connections.has(d.cid)){
+        const c=new RelayConnection(this,d.from,d.cid);this.connections.set(d.cid,c);this.emit("connection",c);c.open=true;this.publish(d.from,{op:"accept",cid:d.cid});c.emit("open");return;
+      }
+      const c=this.connections.get(d.cid);if(!c||d.from!==c.peer)return;
+      if(d.op==="accept"&&!c.open){c.open=true;c.emit("open");}
+      else if(d.op==="data"&&c.open)c.emit("data",d.data);
+      else if(d.op==="close")c.remoteClose();
+    }catch(_){/* Invalid ciphertext or message: ignore. */}
+  }
+  connect(dest){const c=new RelayConnection(this,dest,randomHex());this.connections.set(c.id,c);this.publish(dest,{op:"connect",cid:c.id});return c;}
+  reconnect(){/* A relay outage requires rejoining to avoid stale state. */}
+  destroy(){if(this.destroyed)return;this.destroyed=true;for(const c of this.connections.values())c.close();const client=this.client;this.queue.finally(()=>{if(client)client.end(false);});this.emit("close");}
+}
 function status(message,state="idle",badge="Not connected") {
   $("status").textContent=message; $("status").classList.toggle("error",state==="error");
   $("badge").dataset.state=state; $("badgeText").textContent=badge;
@@ -210,7 +278,8 @@ async function startHost(){
     try{await initAudio();applyAudio();broadcast();$("setup").hidden=true;}catch(e){status(e.message,"error","Audio error");}
     return;
   }
-  if(typeof Peer!=="function"){status("Connection library could not load. Refresh the page and check your internet connection.","error","Unavailable");return;}
+  useRelay=$("transport").value==="relay";
+  if(useRelay?!window.mqtt?.connect:typeof Peer!=="function"){status("Connection library could not load. Refresh the page and check your internet connection.","error","Unavailable");return;}
   $("start").disabled=true;status("Opening the shared room…","busy","Starting");
   const epoch=++sessionEpoch;
   try{
@@ -219,11 +288,11 @@ async function startHost(){
     if(epoch!==sessionEpoch)return;
     active=true;muted=false;token=randomHex();
     const id="yms-orchestra-"+randomHex();
-    const p=new Peer(id,{secure:true});peer=p;
+    const p=useRelay?new RelayPeer(id,token,true):new Peer(id,{secure:true});peer=p;
     const timer=setTimeout(()=>{if(peer===p&&!hostReady)endHost("Could not reach the connection service. Check your network and try again.",true);},13000);
     p.on("open",assigned=>{
       if(peer!==p||!active)return;clearTimeout(timer);hostReady=true;
-      const url=new URL(location.href);url.search="";url.hash="id="+assigned+"&key="+token;
+      const url=new URL(location.href);url.search="";url.hash="id="+assigned+"&key="+token+(useRelay?"&transport=relay":"");
       $("invite").value=url.href;$("invitePanel").hidden=false;$("setup").hidden=true;$("start").disabled=false;setHostControls(true);refreshHost();
       status("Room ready. Share the invite with both players.","live","Hosting");
     });
@@ -237,7 +306,7 @@ function parseInvite(raw){
   try{
     const url=new URL(raw,location.href),params=new URLSearchParams(url.hash.slice(1));
     const id=params.get("id"),key=params.get("key");
-    return validId(id)&&validToken(key)?{id,key}:null;
+    return validId(id)&&validToken(key)?{id,key,relay:params.get("transport")==="relay"}:null;
   }catch(_){return null;}
 }
 function renderOwn(){
@@ -272,7 +341,7 @@ function flush(){
 function changeControl(changes,immediate=false){
   if(ownSlot<0||!connection?.open)return;
   own={...own,...changes};pending={...pending,...changes};renderOwn();
-  const wait=40-(Date.now()-lastSent);
+  const wait=(useRelay?85:40)-(Date.now()-lastSent);
   if(immediate||wait<=0){flush();}else if(!sendTimer)sendTimer=setTimeout(flush,wait);
 }
 function resetPlayer(message,state="idle"){
@@ -285,9 +354,10 @@ function resetPlayer(message,state="idle"){
 }
 function connectPlayer(){
   if(joining||ownSlot>=0)return;
-  if(typeof Peer!=="function"){status("Connection library could not load. Refresh and try again.","error","Unavailable");return;}
   const invite=initialInvite||parseInvite($("room").value.trim());
   if(!invite){status("A valid session invite link is required.","error","Invite required");return;}
+  useRelay=invite.relay;
+  if(useRelay?!window.mqtt?.connect:typeof Peer!=="function"){status("Connection library could not load. Refresh and try again.","error","Unavailable");return;}
   const name=$("name").value.trim();
   if(!name){status("Enter your name first.","error","Name required");$("name").focus();return;}
   try{sessionStorage.setItem("orchestra-name",safeName(name));}catch(_){}
@@ -295,7 +365,7 @@ function connectPlayer(){
   const current=++attempt;
   joinTimer=setTimeout(()=>{if(attempt===current&&ownSlot<0)resetPlayer("Could not reach the host. Make sure the room is still open, check your network, then try again.","error");},16000);
   try{
-    const p=new Peer({secure:true});peer=p;
+    const p=useRelay?new RelayPeer(invite.id,invite.key,false):new Peer({secure:true});peer=p;
     p.on("open",()=>{
       if(attempt!==current)return;
       const c=p.connect(invite.id,{reliable:true,serialization:"json"});connection=c;
@@ -319,6 +389,7 @@ function connectPlayer(){
     p.on("error",e=>{if(attempt===current&&(ownSlot<0||p.destroyed))resetPlayer(e.type==="peer-unavailable"?"Host not found. Check that the invite is current and the host is open.":"Connection failed. Check your network and try again.","error");});
   }catch(_){resetPlayer("Could not open a connection. Please try again.","error");}
 }
+$("transport").addEventListener("change",()=>{$("transportHelp").textContent=$("transport").value==="relay"?"Encrypted controls use a shared test relay. For short prototype tests only; use stage names.":"Best for testing on the same Wi-Fi. If a phone cannot join, try Relay.";});
 $("start").addEventListener("click",startHost);
 $("end").addEventListener("click",()=>endHost());
 $("copy").addEventListener("click",async()=>{
@@ -344,7 +415,7 @@ if(isHost){
 }else{
   initialInvite=parseInvite(location.href);setView("join");
   try{$("name").value=sessionStorage.getItem("orchestra-name")||"";}catch(_){}
-  if(initialInvite){$("roomField").hidden=true;$("joinHelp").textContent="You've been invited to a two-player session. Enter your name to connect.";}
+  if(initialInvite){$("roomField").hidden=true;$("joinHelp").textContent=initialInvite.relay?"You’ve been invited via the experimental relay. Enter a stage name to connect.":"You've been invited to a two-player session. Enter your name to connect.";}
   status(initialInvite?"Invite received.":"Join with a link from the host computer.","idle","Not connected");
 }
 })();
