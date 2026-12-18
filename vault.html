@@ -319,13 +319,13 @@ function showTrack(){
   player.src = t.embed;
   get('track-link').href = t.url;
 }
-function toggle(){
-  const open = panel.hidden;
-  panel.hidden = !open;
-  discover.textContent = open ? 'Close' : 'Discover';
-  discover.setAttribute('aria-expanded', String(open));
-  if(open) showTrack();
-  else player.removeAttribute('src');
+function reveal(){
+  if(!panel.hidden) return;
+  panel.hidden = false;
+  discover.setAttribute('aria-expanded', 'true');
+  showTrack();
+  discover.hidden = true;
+  get('wander').focus({preventScroll:true});
 }
 function wander(){
   if(!bag.length){
@@ -338,7 +338,7 @@ function wander(){
   selected = bag.pop();
   showTrack();
 }
-discover.addEventListener('click',toggle);
+discover.addEventListener('click',reveal);
 get('wander').addEventListener('click',wander);
 </script>
 </body>
