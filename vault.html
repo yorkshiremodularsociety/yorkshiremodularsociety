@@ -29,7 +29,6 @@ body{
   font-family:'Inter', system-ui, sans-serif;
   color:var(--fg);
   background:linear-gradient(180deg,var(--bg0),var(--bg1));
-  overflow-x:hidden;
   overflow-y:auto;
   position:relative;
   isolation:isolate;
@@ -181,7 +180,15 @@ h2{font-weight:400;font-size:23px;letter-spacing:-.025em;margin:0}
 .record[aria-pressed="true"] .record-action{color:var(--fg)}
 .footer{border-top:1px solid #ffffff24;margin:52px 0 0;padding:33px 0 0;display:flex;flex-wrap:wrap;gap:22px;align-items:center;justify-content:space-between}
 .footer p{margin:0;color:var(--muted);font-size:14px;line-height:1.6;max-width:470px}
-@media(max-width:680px){body{padding:36px 20px 60px}.mist,.mist2{inset:-15%}.texture{inset:0}.hero{grid-template-columns:1fr;gap:22px;margin-bottom:32px}header{margin-bottom:42px}.intro{font-size:15px}.hero .cta{justify-self:start}.stats{gap:14px 21px}.listening{grid-template-columns:1fr;gap:20px;padding:20px 0;margin-bottom:32px}.now-art{max-width:320px;margin:0 auto;aspect-ratio:1}.records{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.record-copy{padding:12px 25px 14px 10px}.record-action{right:8px;bottom:14px}.record-title{font-size:12px}.record-meta{font-size:11px}.section-header{margin-top:28px}.footer{margin-top:35px}}
+@media(max-width:680px){body{padding:36px 20px 60px}.hero{grid-template-columns:1fr;gap:22px;margin-bottom:32px}header{margin-bottom:42px}.intro{font-size:15px}.hero .cta{justify-self:start}.stats{gap:14px 21px}.listening{grid-template-columns:1fr;gap:20px;padding:20px 0;margin-bottom:32px}.now-art{max-width:320px;margin:0 auto;aspect-ratio:1}.records{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.record-copy{padding:12px 25px 14px 10px}.record-action{right:8px;bottom:14px}.record-title{font-size:12px}.record-meta{font-size:11px}.section-header{margin-top:28px}.footer{margin-top:35px}}
+/* Match the existing site's mobile background and pull-to-refresh behavior. */
+@media (max-width:600px){
+  body{background:#04050a;}
+  .mist,.mist2{inset:-15%;z-index:0;}
+  .texture{position:absolute;inset:0;min-height:100%;}
+  .grain{z-index:1;}
+  .wrap{z-index:2;}
+}
 @media(prefers-reduced-motion:reduce){.mist,.mist2,.wrap{animation:none}.wrap{opacity:1;transform:none}*{scroll-behavior:auto!important}}
 </style></head><body>
 <div class="mist"></div><div class="mist2"></div><div class="texture"></div><div class="grain"></div>
