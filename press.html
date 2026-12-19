@@ -346,21 +346,41 @@ a:focus-visible { outline: 1px solid var(--fg); outline-offset: 5px; }
  .title,.meta,.location,.item a,.email a,.item .meta a { color:#333; }
  .press-photo { max-width:200px; }
 }
+
+/* Consistent spacing for the press archive. */
+body { align-items: flex-start; }
+h1 { margin: 0; font-size: 22px; }
+.section { margin-top: 40px; }
+.section:first-of-type { margin-top: 32px; }
+.title { margin: 0 0 18px; line-height: 1.5; }
+.item { margin: 0 0 20px; }
+.item:last-child { margin-bottom: 0; }
+.item a { display: inline; overflow-wrap: anywhere; }
+.item a::after { display: none; }
+.item a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.meta { margin-top: 4px; line-height: 1.55; }
+blockquote { font-size: 16px; line-height: 1.6; }
+blockquote + .meta { margin-top: 5px; }
+.back { margin-top: 40px; }
+@media (max-width: 600px) {
+  body { padding: 62px 28px; }
+  .section { margin-top: 36px; }
+  .section:first-of-type { margin-top: 28px; }
+  .item { margin-bottom: 18px; }
+}
+@media print {
+  body { padding: 24px; }
+  .section { margin-top: 24px; }
+  .item { margin-bottom: 12px; }
+}
 </style>
 </head>
 
 <body>
 <div class="mist"></div><div class="mist2"></div><div class="texture"></div><div class="grain"></div>
 <main class="wrap">
-  <h1>Yorkshire Modular Society</h1>
-  <div class="location">Press · Bradford, West Yorkshire</div>
-  <p class="bio">Yorkshire Modular Society is the solo electronic music project of Dominick Schofield, based in Bradford, West Yorkshire. Working with modular synthesis, hardware instruments and field recordings, Schofield creates immersive ambient drone, evolving soundscapes and improvised electronic music, alongside hardware-driven techno.</p>
-    <section class="section"><h2 class="title">Biography</h2>
-    <p class="bio">Yorkshire Modular Society explores the possibilities of sound across extended durations, from delicate, slowly changing textures to dense drones and rhythmic electronic improvisation. Modular synthesis, tape-based techniques and field recordings form the basis of a practice rooted in the manipulation and layering of sound.</p>
-    <p class="bio">Alongside an ongoing archive of recordings released weekly since April 2019, Schofield has released work through independent labels including Dragon’s Eye Recordings, ROHS! Records, Lontano Series, whitelabrecs and Evergreen Music. Collaborations include Peter Digby Lee, Laurel Morgan and Brendan Eder Ensemble.</p>
-    <p class="bio">His live work ranges from immersive ambient performance to improvised techno. He has supported William Basinski and Penelope Trappes at Belgrave Music Hall in Leeds and performed for BBC Radio 3’s Unclassified Live at The Trades Club in Hebden Bridge.</p>
-  </section>
-    <section class="section"><h2 class="title">Selected press</h2>
+  <h1>Press &amp; airplay</h1>
+    <section class="section"><h2 class="title">Reviews &amp; features</h2>
     <div class="item"><blockquote>“Listening to this album as a whole is akin to entering a particularly vivid dream.”</blockquote><div class="meta"><a href="https://louderthanwar.com/yorkshire-modular-society-peter-digby-lee-beneath-the-hanging-sky-album-review/" target="_blank" rel="noopener">Andy Brown, Louder Than War</a> · Beneath the Hanging Sky · 2025</div></div>
     <div class="item"><blockquote>“The sense of immersion and intrigue only grew”</blockquote><div class="meta"><a href="https://stationarytravels.wordpress.com/2025/01/19/2024-in-review-highlights-of-a-headphone-commute/" target="_blank" rel="noopener">Stationary Travels</a> · Fiery the Angels Fell · 2024 in review</div></div>
     <div class="item"><blockquote>“a sonic canvas of generative sounds, which filled the room”</blockquote><div class="meta"><a href="https://soundoutput.co.uk/articles/william-basinski-at-the-belgrave-music-hall-leeds-08-03-2023/" target="_blank" rel="noopener">Sound Output</a> · Belgrave Music Hall · 2023</div></div>
@@ -373,7 +393,7 @@ a:focus-visible { outline: 1px solid var(--fg); outline-offset: 5px; }
     <div class="item"><a href="https://avantmusicnews.com/2026/12/05/evergreen-music-interviews-yorkshire-modular-society/" target="_blank" rel="noopener">Avant Music News — Evergreen Music interview feature</a><div class="meta">Soft Refraction · 2026</div></div>
     <div class="item"><a href="https://www.dragonseyerecordings.com/artist/yorkshire-modular-society/" target="_blank" rel="noopener">Dragon’s Eye Recordings — release press archives</a><div class="meta">Label-compiled press lists</div></div>
   </section>
-    <section class="section"><h2 class="title">Selected broadcasts &amp; podcasts</h2>
+    <section class="section"><h2 class="title">Radio &amp; podcasts</h2>
     <div class="item"><a href="https://www.bbc.co.uk/programmes/m002lqm7" target="_blank" rel="noopener">BBC Radio 3 — Unclassified Live</a><div class="meta">The Trades Club, Hebden Bridge · November 2025</div></div>
     <div class="item"><a href="https://zovietfrance.podbean.com/e/a-duck-in-a-tree-2025-07-26-opening-enquiries/" target="_blank" rel="noopener">Resonance FM / CJMP — A Duck in a Tree</a><div class="meta">Beneath the Hanging Sky · UK / Canada · 2025</div></div>
     <div class="item"><a href="https://www.ambientblog.net/dreamscenes-july-2025/" target="_blank" rel="noopener">Ambientblog — DreamScenes</a><div class="meta">Spiral of Breath · Netherlands · 2025</div></div>
@@ -384,29 +404,7 @@ a:focus-visible { outline: 1px solid var(--fg); outline-offset: 5px; }
     <div class="item"><a href="https://beyondthebarrier.net/?p=22300" target="_blank" rel="noopener">Beyond the Barrier — episode 156</a><div class="meta">Soft Refraction · 2026</div></div>
     <div class="item"><a href="https://hypnagoguepodcast.com/2026/12/10/episode-514/" target="_blank" rel="noopener">Hypnagogue — episode 514</a><div class="meta">Held Voice · 2026</div></div>
   </section>
-    <section class="section"><h2 class="title">Selected recordings</h2>
-    <div class="item"><a href="https://yorkshiremodularsociety.bandcamp.com/album/soft-refraction" target="_blank" rel="noopener">Soft Refraction</a><div class="meta">Evergreen Music · 2026</div></div>
-    <div class="item"><a href="https://whitelabrecs.bandcamp.com/album/grandmother-yew" target="_blank" rel="noopener">Grandmother Yew — with Laurel Morgan</a><div class="meta">whitelabrecs · 2026</div></div>
-    <div class="item"><a href="https://dragonseyerecordings.bandcamp.com/album/beneath-the-hanging-sky" target="_blank" rel="noopener">Beneath the Hanging Sky — with Peter Digby Lee</a><div class="meta">Dragon’s Eye Recordings · 2025</div></div>
-    <div class="item"><a href="https://yorkshiremodularsociety.bandcamp.com/album/fiery-the-angels-fell" target="_blank" rel="noopener">Fiery the Angels Fell</a><div class="meta">Dragon’s Eye Recordings · 2024</div></div>
-    <div class="item"><a href="https://rohsrecords.bandcamp.com/album/moving" target="_blank" rel="noopener">Moving</a><div class="meta">ROHS! Records · 2024</div></div>
-    <div class="item"><a href="/releases.html" target="_blank" rel="noopener">Full releases</a></div>
-  </section>
-    <section class="section"><h2 class="title">Live</h2>
-    <div class="item"><a href="https://youtu.be/N5BZzAxpCRQ" target="_blank" rel="noopener">Ambient / Drone</a><div class="meta">Performance video</div></div>
-    <div class="item"><a href="https://youtu.be/5OpDbOa-Rbo" target="_blank" rel="noopener">Live Electronics / Techno</a><div class="meta">Performance video</div></div>
-    <div class="item"><a href="https://soundoutput.co.uk/articles/william-basinski-at-the-belgrave-music-hall-leeds-08-03-2023/" target="_blank" rel="noopener">William Basinski / Penelope Trappes / Yorkshire Modular Society</a><div class="meta">Belgrave Music Hall, Leeds · 2023</div></div>
-    <div class="item"><a href="https://www.bbc.co.uk/programmes/m002lqm7" target="_blank" rel="noopener">BBC Radio 3 — Unclassified Live</a><div class="meta">The Trades Club, Hebden Bridge · 2025</div></div>
-  </section>
-    <section class="section"><h2 class="title">Photograph</h2>
-    <img class="press-photo" src="/images/bradford-portrait.jpg" alt="Dominick Schofield in Bradford, West Yorkshire" />
-  </section>
-    <section class="section"><h2 class="title">Bookings &amp; enquiries</h2>
-    <div class="email"><a href="mailto:dominick@yorkshiremodularsociety.com">dominick@yorkshiremodularsociety.com</a></div>
-        <div class="item"><a href="https://yorkshiremodularsociety.bandcamp.com/" target="_blank" rel="noopener">Bandcamp</a></div>
-        <div class="item"><a href="https://www.instagram.com/yorkshiremodularsociety/" target="_blank" rel="noopener">Instagram</a></div>
-  </section>
-  <a href="/about.html" class="back">Back</a>
+  <a href="/about.html" class="back">About</a>
 </main>
 </body>
 </html>
