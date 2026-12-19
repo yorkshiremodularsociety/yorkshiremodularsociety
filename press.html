@@ -373,6 +373,22 @@ blockquote + .meta { margin-top: 5px; }
   .section { margin-top: 24px; }
   .item { margin-bottom: 12px; }
 }
+
+/* Quiet separation without cards or additional artwork. */
+.section + .section {
+  border-top: 1px solid rgba(143,152,173,.19);
+  padding-top: 28px;
+}
+.archive-link {
+  margin-top: 32px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(143,152,173,.19);
+}
+.archive-link .item a { font-size: 14px; }
+@media (max-width:600px) {
+  .section + .section { padding-top: 24px; }
+  .archive-link { margin-top: 28px; }
+}
 </style>
 </head>
 
@@ -380,20 +396,23 @@ blockquote + .meta { margin-top: 5px; }
 <div class="mist"></div><div class="mist2"></div><div class="texture"></div><div class="grain"></div>
 <main class="wrap">
   <h1>Press &amp; airplay</h1>
-    <section class="section"><h2 class="title">Reviews &amp; features</h2>
+  <section class="section">
+    <h2 class="title">Selected press</h2>
     <div class="item"><blockquote>“Listening to this album as a whole is akin to entering a particularly vivid dream.”</blockquote><div class="meta"><a href="https://louderthanwar.com/yorkshire-modular-society-peter-digby-lee-beneath-the-hanging-sky-album-review/" target="_blank" rel="noopener">Andy Brown, Louder Than War</a> · Beneath the Hanging Sky · 2025</div></div>
-    <div class="item"><blockquote>“The sense of immersion and intrigue only grew”</blockquote><div class="meta"><a href="https://stationarytravels.wordpress.com/2025/01/19/2024-in-review-highlights-of-a-headphone-commute/" target="_blank" rel="noopener">Stationary Travels</a> · Fiery the Angels Fell · 2024 in review</div></div>
     <div class="item"><blockquote>“a sonic canvas of generative sounds, which filled the room”</blockquote><div class="meta"><a href="https://soundoutput.co.uk/articles/william-basinski-at-the-belgrave-music-hall-leeds-08-03-2023/" target="_blank" rel="noopener">Sound Output</a> · Belgrave Music Hall · 2023</div></div>
-    <div class="item"><a href="https://foxydigitalis.zone/2024/05/09/video-premiere-yorkshire-modular-society-fiery-the-angels-fellexcerpt/" target="_blank" rel="noopener">Foxy Digitalis — video premiere</a><div class="meta">Fiery the Angels Fell · 2024</div></div>
     <div class="item"><a href="https://auralaggravation.com/2025/08/10/yorkshire-modular-society-peter-digby-lee-beneath-the-hanging-sky/" target="_blank" rel="noopener">Aural Aggravation — album review</a><div class="meta">Beneath the Hanging Sky · 2025</div></div>
     <div class="item"><a href="https://abductedandroid.vuilniszak.be/interviews/interview-yorkshire-modular-society" target="_blank" rel="noopener">Abducted Android — interview</a><div class="meta">2025</div></div>
     <div class="item"><a href="https://louderthanwar.com/care-home-hullabaloo-shipley-live-review/" target="_blank" rel="noopener">Louder Than War — live review</a><div class="meta">The Endless Hum, Shipley · 2025</div></div>
+  </section>
+  <section class="section">
+    <h2 class="title">Recognition</h2>
+    <div class="item"><blockquote>“The sense of immersion and intrigue only grew”</blockquote><div class="meta"><a href="https://stationarytravels.wordpress.com/2025/01/19/2024-in-review-highlights-of-a-headphone-commute/" target="_blank" rel="noopener">Stationary Travels</a> · Fiery the Angels Fell · 2024 in review</div></div>
+    <div class="item"><a href="https://foxydigitalis.zone/2024/05/09/video-premiere-yorkshire-modular-society-fiery-the-angels-fellexcerpt/" target="_blank" rel="noopener">Foxy Digitalis — video premiere</a><div class="meta">Fiery the Angels Fell · 2024</div></div>
     <div class="item"><a href="https://lowlightmixes.blogspot.com/2025/12/favorite-ambient-albums-of-2025-part-1.html" target="_blank" rel="noopener">Low Light Mixes — favourite ambient albums of 2025</a><div class="meta">Beneath the Hanging Sky</div></div>
     <div class="item"><a href="https://avantmusicnews.com/2025/01/02/avant-music-news-best-of-2024-part-i-honorable-mentions/" target="_blank" rel="noopener">Avant Music News — best of 2024, honourable mentions</a><div class="meta">Fiery the Angels Fell</div></div>
     <div class="item"><a href="https://avantmusicnews.com/2026/12/05/evergreen-music-interviews-yorkshire-modular-society/" target="_blank" rel="noopener">Avant Music News — Evergreen Music interview feature</a><div class="meta">Soft Refraction · 2026</div></div>
-    <div class="item"><a href="https://www.dragonseyerecordings.com/artist/yorkshire-modular-society/" target="_blank" rel="noopener">Dragon’s Eye Recordings — release press archives</a><div class="meta">Label-compiled press lists</div></div>
   </section>
-    <section class="section"><h2 class="title">Radio &amp; podcasts</h2>
+    <section class="section"><h2 class="title">Broadcasts</h2>
     <div class="item"><a href="https://www.bbc.co.uk/programmes/m002lqm7" target="_blank" rel="noopener">BBC Radio 3 — Unclassified Live</a><div class="meta">The Trades Club, Hebden Bridge · November 2025</div></div>
     <div class="item"><a href="https://zovietfrance.podbean.com/e/a-duck-in-a-tree-2025-07-26-opening-enquiries/" target="_blank" rel="noopener">Resonance FM / CJMP — A Duck in a Tree</a><div class="meta">Beneath the Hanging Sky · UK / Canada · 2025</div></div>
     <div class="item"><a href="https://www.ambientblog.net/dreamscenes-july-2025/" target="_blank" rel="noopener">Ambientblog — DreamScenes</a><div class="meta">Spiral of Breath · Netherlands · 2025</div></div>
@@ -404,6 +423,7 @@ blockquote + .meta { margin-top: 5px; }
     <div class="item"><a href="https://beyondthebarrier.net/?p=22300" target="_blank" rel="noopener">Beyond the Barrier — episode 156</a><div class="meta">Soft Refraction · 2026</div></div>
     <div class="item"><a href="https://hypnagoguepodcast.com/2026/12/10/episode-514/" target="_blank" rel="noopener">Hypnagogue — episode 514</a><div class="meta">Held Voice · 2026</div></div>
   </section>
+  <div class="archive-link"><div class="item"><a href="https://www.dragonseyerecordings.com/artist/yorkshire-modular-society/" target="_blank" rel="noopener">Dragon’s Eye Recordings — release press archives</a><div class="meta">Label-compiled press lists</div></div></div>
   <a href="/about.html" class="back">About</a>
 </main>
 </body>
