@@ -195,26 +195,9 @@ body {
     margin-top: 48px;
   }
 
-  /* Avoid iOS Safari clipping the portrait when compositing the animated field. */
-  .portrait {
-    -webkit-mask-image: none;
-    mask-image: none;
-    -webkit-mask-composite: source-over;
-    mask-composite: add;
-  }
-
-  .wrap {
-    animation: mobile-enter 900ms ease-out forwards;
-    transform: none;
-  }
-
   .wrap {
     z-index: 2;
   }
-}
-
-@keyframes mobile-enter {
-  to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
