@@ -6,6 +6,10 @@
   const startHue = Number(root.dataset.hue || 225);
   const seed = Number(root.dataset.seed || 19);
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Only touch-first devices use the lower render budget; desktop stays identical.
+  const mobile = window.matchMedia('(hover: none) and (pointer: coarse)');
+  const renderLimit = () => mobile.matches ? 520 : 950;
+  const frameInterval = () => mobile.matches ? 66 : 48;
   const style = document.createElement('style');
   style.textContent = `
   [data-yms-field]{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;background:#04050a;isolation:isolate}
@@ -41,11 +45,11 @@ void main(){vec2 uv=gl_FragCoord.xy/res;vec2 p=(gl_FragCoord.xy-res*.5)/min(res.
     for(const name of ['res','touch','t','seed','hue','band','contour'])loc[name]=gl.getUniformLocation(program,name);
     resize();root.classList.add('yms-ready');
   }
-  function resize(){const w=root.clientWidth,h=root.clientHeight,cap=Math.min(1,950/Math.max(w,h));canvas.width=Math.max(2,Math.round(w*cap));canvas.height=Math.max(2,Math.round(h*cap));gl.viewport(0,0,canvas.width,canvas.height);}
+  function resize(){const w=root.clientWidth,h=root.clientHeight,cap=Math.min(1,renderLimit()/Math.max(w,h));canvas.width=Math.max(2,Math.round(w*cap));canvas.height=Math.max(2,Math.round(h*cap));gl.viewport(0,0,canvas.width,canvas.height);}
   function draw(ms){
     if(!program||gl.isContextLost()||document.hidden)return;
     if(lastTick&&!reduce.matches)elapsed+=Math.min((ms-lastTick)/1000,.15);lastTick=ms;
-    if(ms-last>=48||reduce.matches){last=ms;const hue=(startHue/360+elapsed/190)%1;gl.uniform2f(loc.res,canvas.width,canvas.height);gl.uniform2f(loc.touch,.5,.5);gl.uniform1f(loc.t,reduce.matches?0:elapsed);gl.uniform1f(loc.seed,seed);gl.uniform1f(loc.hue,reduce.matches?startHue/360:hue);gl.uniform1f(loc.contour,0);gl.uniform3f(loc.band,0,0,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+    if(ms-last>=frameInterval()||reduce.matches){last=ms;const hue=(startHue/360+elapsed/190)%1;gl.uniform2f(loc.res,canvas.width,canvas.height);gl.uniform2f(loc.touch,.5,.5);gl.uniform1f(loc.t,reduce.matches?0:elapsed);gl.uniform1f(loc.seed,seed);gl.uniform1f(loc.hue,reduce.matches?startHue/360:hue);gl.uniform1f(loc.contour,0);gl.uniform3f(loc.band,0,0,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
     if(!reduce.matches)frameId=requestAnimationFrame(draw);
   }
   function start(){cancelAnimationFrame(frameId);lastTick=0;last=0;if(!document.hidden)frameId=requestAnimationFrame(draw);}
@@ -53,6 +57,7 @@ void main(){vec2 uv=gl_FragCoord.xy/res;vec2 p=(gl_FragCoord.xy-res*.5)/min(res.
   window.addEventListener('resize',()=>{if(!gl.isContextLost()){resize();start();}});
   document.addEventListener('visibilitychange',start);
   if(reduce.addEventListener)reduce.addEventListener('change',start);
+  if(mobile.addEventListener)mobile.addEventListener('change',()=>{if(!gl.isContextLost()){resize();start();}});
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(frameId);root.classList.remove('yms-ready');});
   canvas.addEventListener('webglcontextrestored',()=>{try{init();start()}catch(e){root.classList.remove('yms-ready');}});
 })();
