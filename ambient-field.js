@@ -26,13 +26,18 @@
   const canvas=document.createElement('canvas'), fallback=document.createElement('div');
   fallback.className='yms-fallback';root.append(canvas,fallback);
   const vert='attribute vec2 pos;void main(){gl_Position=vec4(pos,0.,1.);}';
-  const frag=`precision highp float;
+  let frag=`precision highp float;
 uniform vec2 res, touch;uniform float t,seed,hue,contour;uniform vec3 band;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y);}
 float fbm(vec2 p){float x=0.;float a=.52;mat2 m=mat2(.8,.6,-.6,.8);for(int i=0;i<5;i++){x+=a*noise(p);p=m*p*2.04+vec2(2.7,5.1);a*=.51;}return x;}
 vec3 palette(float a){return .54+.43*cos(6.283185*(a+vec3(.0,.3333,.6667)));}
 void main(){vec2 uv=gl_FragCoord.xy/res;vec2 p=(gl_FragCoord.xy-res*.5)/min(res.x,res.y);float slow=t*.046;vec2 shift=(touch-.5)*.64;vec2 q=p*1.70+shift+vec2(seed*.03+contour,seed*.014-contour*.48);vec2 w=vec2(fbm(q+vec2(slow,.1)),fbm(q+vec2(4.2,-slow)));vec2 warp=q+(w-.5)*(1.7+band.x*.55);float n=fbm(warp+vec2(.1,slow*.44));float fine=fbm(warp*3.5+vec2(slow*.45,1.7));float vein=pow(1.-abs(2.*n-1.),5.);float cloud=smoothstep(.25,.83,n+.14*fine);float mass=smoothstep(.08,.94,cloud+.12*band.x);float light=mass*.155+vein*.035;vec3 c=palette(hue+n*.27+fine*.16);c=mix(c,vec3(.56,.63,.69),.12+band.z*.19);float halo=exp(-dot(p-shift*.18,p-shift*.18)*.95);vec3 base=vec3(.014,.017,.027);vec3 col=base+c*light*(.35+.65*halo);float filaments=smoothstep(.72,.89,fine)*(.012+band.z*.05);col+=c*filaments*halo;float vignette=1.-.52*smoothstep(.35,1.2,length(p));col*=vignette;float grain=hash(gl_FragCoord.xy+vec2(seed,2.))-.5;col+=grain*.008;gl_FragColor=vec4(max(col,vec3(0.)),1.);}`;
+  // Windows Chromium testing showed straight-line artefacts with the sine-based hash.
+  // Keep the original field unchanged on Apple devices and other platforms.
+  const windows = navigator.userAgentData?.platform === 'Windows' ||
+    /^Win/i.test(navigator.platform || '') || /\bWindows\b/i.test(navigator.userAgent || '');
+  if(windows) frag=frag.replace('return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);','vec3 h=fract(vec3(p.xyx)*.1031);h+=dot(h,h.yzx+33.33);return fract((h.x+h.y)*h.z);');
   const gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,powerPreference:'low-power'});
   if(!gl)return;
   let program,loc={},last=0,frameId=0,elapsed=0,lastTick=0;
