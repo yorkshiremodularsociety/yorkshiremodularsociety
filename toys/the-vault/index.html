@@ -1,25 +1,32 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#04050a"><meta name="apple-mobile-web-app-capable" content="yes"><title>The Vault · Yorkshire Modular Society</title><meta name="description" content="A quiet dice game by Yorkshire Modular Society."><link rel="stylesheet" href="style.css"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#04050a"><meta name="apple-mobile-web-app-capable" content="yes"><title>The Vault · Yorkshire Modular Society</title><meta name="description" content="A quiet dice game by Yorkshire Modular Society."><link rel="stylesheet" href="style.css?v=5"></head><body>
 <div data-yms-field data-hue="285" data-seed="53" aria-hidden="true"></div>
 <main class="game" id="game">
 <header class="mast"><div class="brand">THE VAULT <span id="depthLabel"></span></div><div class="music"><button id="music" aria-label="Play or pause soundtrack">♫ <span id="track">0369</span></button><button id="nextTrack" aria-label="Next soundtrack">›</button></div></header>
-<div class="wallet"><div><small>ECHOES</small><b id="bank">0</b></div><div id="foundStat" hidden><small>FOUND</small><b id="found">0</b></div><div><small>DEPTH</small><b id="best">—</b></div></div>
-<section class="scene" id="scene" aria-label="Current chamber">
- <div class="glow"></div><div class="floor"></div><div class="sprite player" id="player"></div><div class="sprite other" id="other"></div>
- <div class="hearth" id="hearth" aria-hidden="true"><div class="orb"></div><svg viewBox="0 0 160 100"><path d="M19 76 80 48 141 76 80 99Z" fill="none" stroke="currentColor" opacity=".3"/><path d="M41 65 80 25 119 65 80 82Z" fill="none" stroke="currentColor" opacity=".6"/><path d="M80 5 58 52 80 69 102 52Z" fill="none" stroke="currentColor"/><circle cx="80" cy="52" r="5" fill="currentColor"/></svg></div>
- <div id="sceneCaption"><div id="roomType" class="overline"></div><h1 id="roomName">A Room Large Enough to Drown In</h1><p id="description">The light is soft here. The Vault can wait.</p></div>
- <div id="targetMark" hidden><span>OFFERING</span><b id="targetNumber">4</b></div>
+<div class="wallet"><div><small>ECHOES</small><b id="bank">0</b></div><div id="foundStat" hidden><small>FOUND</small><b id="found">0</b></div><div><small>DEPTH</small><b id="depth">—</b></div></div>
+<section class="scene" id="scene">
+ <div id="safeRoom" class="safe">
+  <div class="hearth" aria-hidden="true"><div class="orb"></div><svg viewBox="0 0 160 100"><path d="M19 76 80 48 141 76 80 99Z" fill="none" stroke="currentColor" opacity=".3"/><path d="M41 65 80 25 119 65 80 82Z" fill="none" stroke="currentColor" opacity=".6"/><path d="M80 5 58 52 80 69 102 52Z" fill="none" stroke="currentColor"/><circle cx="80" cy="52" r="5" fill="currentColor"/></svg></div>
+  <div class="scene-caption"><div class="overline">SAFE ROOM</div><h1>A Room Large Enough to Drown In</h1><p>The light is soft here. The Vault can wait.</p></div>
+ </div>
+ <div id="dungeon" hidden>
+  <div class="overline" id="realm">THE OUTER VAULT</div>
+  <div class="dungeon-title" id="roomTitle">The Vault awaits</div>
+  <div class="dungeon-dice" id="dungeonDice"></div>
+  <p id="roomHint" class="room-hint">Resolve the threats before descending.</p>
+ </div>
 </section>
-<section class="deck" id="deck">
- <div class="sectionline"><span id="deckLabel">YOUR DICE</span><span id="deckDetail"></span></div><div id="dice" class="dice"></div>
- <div id="hint" class="hint">Tap a die to attune it.</div>
- <div id="actions" class="actions"><button id="primary" class="primary">DESCEND</button><button id="secondary" class="secondary" hidden></button></div>
+<section id="deck" class="deck">
+ <div class="sectionline"><span id="deckLabel">YOUR PARTY</span><span id="deckDetail"></span></div>
+ <div id="partyDice" class="dice"></div>
+ <div id="hint" class="hint" aria-live="polite">Tap a die to attune it.</div>
+ <div class="actions"><button id="primary" class="primary">DESCEND</button><button id="secondary" class="secondary" hidden></button></div>
  <div id="note" class="note" aria-live="polite"></div>
 </section>
-<div class="foot"><button id="rulesBtn" aria-label="How to play">?</button><span id="credit">YMS / <a href="https://yorkshiremodularsociety.com/vault.html">THE MUSIC</a></span><button id="returnHome" aria-label="Return to title">⌂</button></div>
+<div class="foot"><button id="rulesBtn" aria-label="How to play">?</button><span>YMS / <a href="https://yorkshiremodularsociety.com/vault.html">THE MUSIC</a></span><button id="returnHome" aria-label="Return to title">⌂</button></div>
 <section id="title" class="title">
  <div class="sigil"><svg viewBox="0 0 110 110" fill="none"><path d="M55 4 103 32 103 83 55 106 7 83 7 32Z" stroke="currentColor" stroke-width=".7"/><path d="m55 4-27 50 27 52 27-52L55 4ZM7 32l96 51M103 32 7 83M28 54h54" stroke="currentColor" stroke-width=".65"/><circle cx="55" cy="55" r="3.5" fill="currentColor"/></svg></div>
  <h2>THE VAULT</h2><p>A quiet descent.<br>Yorkshire Modular Society.</p><button class="primary" id="enter">ENTER</button><small>Original music / 0312 · 0369</small>
 </section>
-<dialog id="forge"><div class="overline">ATTUNE DIE <span id="forgeIndex"></span></div><h2 id="forgeTitle">Quartz</h2><p>Echoes collected from the Vault can change the dice you carry. A new material replaces this die for future descents.</p><div id="materials"></div><button id="forgeClose" class="secondary full">RETURN</button></dialog>
-<dialog id="rules"><div class="overline">THE VAULT</div><h2>Go as deep as you wish.</h2><p>At the beginning of a descent, five dice are rolled. Every chamber asks for an offering. Tap one or more dice until their total meets it, then spend them. Spent dice are exhausted until you return.</p><p>An exact offering yields an extra echo. Quiet shrines restore a spent die. After every chamber choose to go deeper or return with what you've found. If you venture too far and cannot make the next offering, the unbanked echoes fade; your saved dice and echoes stay safe.</p><p>In A Room Large Enough to Drown In, use banked echoes to attune your dice. There is no clock and no need to hurry.</p><button id="rulesClose" class="primary full">RETURN</button></dialog>
-</main><audio id="soundtrack" preload="none"></audio><script src="/ambient-field.js" defer></script><script src="game.js"></script></body></html>
+<dialog id="forge"><div class="overline">ATTUNE DIE <span id="forgeIndex"></span></div><h2 id="forgeTitle">Quartz</h2><p>Use echoes from the Vault to change a die's material. Each material carries a different balance of adventurers.</p><div id="materials"></div><button id="forgeClose" class="secondary full">RETURN</button></dialog>
+<dialog id="rules"><div class="overline">THE VAULT</div><h2>Roll. Explore. Return.</h2><p>Six adventurer dice are rolled at the beginning of each descent. The Vault rolls its own dice at every depth: threats, caches and springs.</p><div id="rulesIcons" class="rules-icons"></div><p>Select a companion, then a matching threat. Lantern can handle any threat; two companions can overcome an unmatched threat. Every companion you use is exhausted for this descent.</p><p>Once the threats are gone, a Key opens a cache (or use two companions). Tap a spring and then an exhausted die to restore it. Echo can also recall an exhausted companion without a spring.</p><p>Deeper chambers have more dice. After each chamber, return safely to keep your echoes, or venture further. Your safe room is always waiting. No clocks, no pressure.</p><button id="rulesClose" class="primary full">RETURN</button></dialog>
+</main><audio id="soundtrack" preload="none"></audio><script src="/ambient-field.js" defer></script><script src="game.js?v=5"></script></body></html>
