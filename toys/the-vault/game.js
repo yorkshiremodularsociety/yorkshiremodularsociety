@@ -42,6 +42,37 @@ const sets={
  copper:{name:'Patina',light:'#dfb98a',mid:'#976b43',dark:'#4d392d',edge:'#2b2923',shine:'#e6d1a2',ink:'#212622',label:'Level 6'},
  onyx:{name:'Onyx',light:'#827c84',mid:'#39343e',dark:'#17171d',edge:'#08090d',shine:'#ded8e8',ink:'#dad6e0',label:'Level 7'}
 };
+Object.assign(sets,{
+ moonstone:{name:'Moonstone',light:'#d5e4ed',mid:'#a0b4cf',dark:'#667388',shine:'#f5f9fd',ink:'#3d4a59',label:'Level 3',level:3},
+ meteorite:{name:'Meteorite',light:'#aeb4ba',mid:'#565c62',dark:'#202329',shine:'#c5ccd7',ink:'#e8ded1',label:'Level 5',level:5},
+ ember:{name:'Ember',light:'#dd8050',mid:'#4b2417',dark:'#100907',shine:'#ff8e3c',ink:'#f7c48a',label:'Clear depth 6',depth:6},
+ abyss:{name:'Abyss',light:'#7b9fce',mid:'#25314c',dark:'#050919',shine:'#b0d2ff',ink:'#daeaff',label:'Clear depth 9',depth:9},
+ glowbug:{name:'Glowbug',light:'#60b889',mid:'#154b36',dark:'#081a11',shine:'#d1ff8b',ink:'#d5ffc3',label:'Level 8',level:8},
+ liquid:{name:'Liquid Core',light:'#c3c5f4',mid:'#527b9b',dark:'#202947',shine:'#d5fff1',ink:'#f0f1ff',label:'Level 10',level:10}
+});
+const effectPacks={
+ space:{name:'Natural',label:'Original room acoustics',colour:'#9aa8aa'},
+ spring:{name:'Spring',label:'Level 2',level:2,colour:'#d0b179'},
+ tape:{name:'Tape Echo',label:'Level 4',level:4,colour:'#ba8c71'},
+ shimmer:{name:'Shimmer',label:'Clear depth 6',depth:6,colour:'#bcaeee'}
+};
+const residuals={
+ dissolve:{name:'Dissolve',label:'Original',colour:'#c5bab0'},
+ dust:{name:'Dust',label:'Level 2',level:2,colour:'#c9bdac'},
+ ember:{name:'Embers',label:'Level 3',level:3,colour:'#ffa459'},
+ phosphor:{name:'Phosphor',label:'Clear depth 4',depth:4,colour:'#bcf7a7'},
+ spectral:{name:'Spectral',label:'Clear depth 7',depth:7,colour:'#d0b6ff'}
+};
+const rackLights={
+ smokey:{name:'Smokey',label:'Original',colour:'#b9a07f'},
+ candle:{name:'Candlelight',label:'Level 2',level:2,colour:'#ffc483'},
+ ultraviolet:{name:'Ultraviolet',label:'Level 4',level:4,colour:'#a18aff'},
+ crimson:{name:'Deep Red',label:'Defeat the Feedback',feedback:1,colour:'#df575c'},
+ biolume:{name:'Bioluminescence',label:'Level 6',level:6,colour:'#71e7a7'}
+};
+const rewardCategories={dice:sets,fx:effectPacks,traces:residuals,rack:rackLights};
+const rewardLabels={dice:'Dice',fx:'FX',traces:'Traces',rack:'Rack'};
+const rewardSelected={dice:'set',fx:'fxPack',traces:'trace',rack:'rackTheme'};
 const dungeonSet={light:'#5c555f',mid:'#352f38',dark:'#17141c',edge:'#0b0910',shine:'#938593',ink:'#dfe0e4'};
 const realmNames=['THE OUTER VAULT','THE SUNKEN HALL','THE VEIL','THE QUIET BELOW','THE DEEP'];
 const routes={
@@ -61,7 +92,7 @@ const thresholds=[0,18,45,85,140,210,300];
 function levelAt(xp){let l=1;while(l<100&&xp>=threshold(l+1))l++;return l}
 function threshold(l){if(l<=thresholds.length)return thresholds[l-1]||0;let k=l-7;return 300+100*k+15*k*(k-1)}
 const level=()=>levelAt(p.xp);
-const fresh=()=>({bank:0,best:0,loadout:Array(N).fill('quartz'),owned:Array.from({length:N},()=>['quartz']),xp:0,runs:0,cleared:0,fx:true,route:'outer',run:null,last:'',lastSummary:null,track:0,set:'metallic',seenFinishes:[],dragons:0});
+const fresh=()=>({bank:0,best:0,loadout:Array(N).fill('quartz'),owned:Array.from({length:N},()=>['quartz']),xp:0,runs:0,cleared:0,fx:true,route:'outer',run:null,last:'',lastSummary:null,track:0,set:'metallic',fxPack:'space',trace:'dissolve',rackTheme:'smokey',seenFinishes:[],seenRewards:[],earnedRewards:null,dragons:0});
 let p=fresh(),selected=new Set(),restoreTarget=null,focusedThreat=null,withdrawArmed=false,busy=false,entered=false,forgeIndex=0,musicOn=false,musicTouched=false;
 function load(){try{const raw=localStorage.getItem('yms-vault-party-v1');let d=JSON.parse(raw);if(d&&d.loadout?.length===N&&d.loadout.every(t=>mats[t])&&Number.isFinite(d.bank)){p={...fresh(),...d};if(!Number.isFinite(d.xp))p.xp=Math.max(0,Math.min(160,(d.best||0)*6+(d.dragons||0)*12));return}
 const old=JSON.parse(localStorage.getItem('yms-vault-depth-v1'));if(old&&Array.isArray(old.loadout)){p.bank=Math.max(0,Number(old.bank)||0)+(old.run?.phase==='cleared'?Math.max(0,Number(old.run.found)||0):0);p.best=Math.max(0,Number(old.best)||0);p.track=Number(old.track)||0;p.loadout=Array.from({length:N},(_,i)=>mats[old.loadout[i]]?old.loadout[i]:'quartz');p.xp=p.best*6;}}catch(_){}}
@@ -70,6 +101,10 @@ load();if(!sets[p.set])p.set='metallic';if(!Array.isArray(p.seenFinishes))p.seen
 p.xp=Math.max(0,Math.floor(Number(p.xp)||0));p.runs=Math.max(0,Number(p.runs)||0);p.cleared=Math.max(0,Number(p.cleared)||0);
 p.owned=Array.from({length:N},(_,i)=>[...new Set(['quartz',p.loadout[i],...(Array.isArray(p.owned?.[i])?p.owned[i].filter(k=>mats[k]):[])])]);
 if(!routes[p.route]||routes[p.route].level>level())p.route='outer';
+if(!Array.isArray(p.seenRewards))p.seenRewards=[];
+p.seenRewards=[...new Set([...p.seenRewards,...p.seenFinishes.map(k=>'dice:'+k)])];
+for(const [cat,field] of Object.entries(rewardSelected))if(!rewardCategories[cat][p[field]]||!rewardUnlocked(cat,p[field]))p[field]=Object.keys(rewardCategories[cat])[0];
+if(!Array.isArray(p.earnedRewards))p.earnedRewards=rewardIds(true);
 if(p.run){p.run.omen=p.run.omen||0;p.run.route=routes[p.run.route]?p.run.route:'outer';p.run.floors=Math.max(0,Number(p.run.floors??(p.run.depth-1+(p.run.bonus?1:0)))||0);p.run.feedback=Math.max(0,Number(p.run.feedback)||0);}
 save();
 // Every throw gets its own resting pose; it belongs to the saved die, not its UI slot.
@@ -126,16 +161,20 @@ function placeDie(b,i,camp,dungeon=false,d=null){
 }
 const dieFaceGeometry={"6-0":{"x":50.0,"y":60.22,"size":39},"8-0":{"x":50.0,"y":61.56,"size":32.53},"10-0":{"x":52.06,"y":60.92,"size":29.31},"12-0":{"x":50.0,"y":62.94,"size":31.82},"20-0":{"x":50.0,"y":63.22,"size":23},"6-1":{"x":50.0,"y":60.03,"size":39},"8-1":{"x":50.0,"y":61.27,"size":31.81},"10-1":{"x":52.36,"y":60.89,"size":25.74},"12-1":{"x":50.0,"y":62.95,"size":31.78},"20-1":{"x":50.0,"y":63.1,"size":23}};
 const dieColumns=[6,8,10,12,20],dieRows=['metallic','stone','glass','amethyst','holo','neon','copper','onyx','dungeon'];
+const extraRows=['moonstone','meteorite','ember','abyss','glowbug','liquid'];
+const extraFaceClip={"6-0":"polygon(26.8% 31.5%,61.8% 21.2%,73.2% 52.9%,73.2% 68.5%,38.2% 78.8%,26.8% 47.1%)","8-0":"polygon(21.2% 35.7%,69.7% 21.4%,78.8% 64.3%,30.3% 78.6%)","10-0":"polygon(24.8% 33.1%,38.1% 27.3%,75.0% 21.2%,75.2% 66.9%,61.9% 72.7%,25.0% 78.8%)","12-0":"polygon(21.2% 52.3%,26.7% 32.4%,41.1% 27.5%,58.9% 22.9%,73.3% 37.0%,78.8% 47.7%,73.3% 67.6%,58.9% 72.5%,41.1% 77.1%,26.7% 63.0%)","20-0":"polygon(21.2% 46.8%,40.9% 22.3%,62.2% 27.7%,69.7% 32.6%,78.8% 53.2%,59.1% 77.7%,37.8% 72.3%,30.3% 67.4%)","6-1":"polygon(26.7% 51.8%,39.6% 21.2%,73.3% 33.0%,73.3% 48.2%,60.4% 78.8%,26.7% 67.0%)","8-1":"polygon(21.7% 62.6%,32.0% 21.2%,78.3% 37.4%,68.0% 78.8%)","10-1":"polygon(21.2% 58.9%,41.8% 25.5%,57.1% 29.1%,78.8% 41.1%,58.2% 74.5%,42.9% 70.9%)","12-1":"polygon(21.2% 46.3%,27.6% 35.9%,42.5% 22.5%,60.3% 28.0%,74.1% 33.5%,78.8% 53.7%,72.4% 64.1%,57.5% 77.5%,39.7% 72.0%,25.9% 66.5%)","20-1":"polygon(21.2% 51.8%,31.7% 31.8%,38.7% 27.4%,60.4% 23.0%,78.8% 48.2%,68.3% 68.2%,61.3% 72.6%,39.6% 77.0%)"};
 function cubeEl(role,path,mat,skinName=null,side=null,seed=1){
- const box=document.createElement('span'),sides=side||mat?.sides||6,finish=skinName||(mat?p.set:'dungeon'),skin=sets[finish]||dungeonSet,variant=seed%2,face=dieFaceGeometry[sides+'-'+variant]||dieFaceGeometry['6-0'],col=variant*5+Math.max(0,dieColumns.indexOf(sides)),row=Math.max(0,dieRows.indexOf(finish));
+ const box=document.createElement('span'),sides=side||mat?.sides||6,finish=skinName||(mat?p.set:'dungeon'),skin=sets[finish]||dungeonSet,variant=seed%2,face=dieFaceGeometry[sides+'-'+variant]||dieFaceGeometry['6-0'],col=variant*5+Math.max(0,dieColumns.indexOf(sides)),extra=extraRows.includes(finish),row=extra?extraRows.indexOf(finish):Math.max(0,dieRows.indexOf(finish));
  box.className='cube cube-d'+sides;box.dataset.finish=finish;
  box.style.setProperty('--ink',mat?skin.ink:role.c);
  box.style.setProperty('--roll-light',skin.light);box.style.setProperty('--roll-mid',skin.mid);box.style.setProperty('--roll-dark',skin.dark);box.style.setProperty('--roll-shine',skin.shine);
  if(finish==='neon')box.classList.add('neon');if(finish==='holo')box.classList.add('holo');
  box.style.setProperty('--face-left',(face.x-face.size/2)+'%');box.style.setProperty('--face-top',(face.y-face.size/2)+'%');box.style.setProperty('--face-size',face.size+'%');box.style.setProperty('--face-angle',variant?'12deg':'-12deg');
- const art=document.createElement('span');art.className='die-form';art.style.backgroundPosition=(col/9*100)+'% '+(row*12.5)+'%';art.setAttribute('aria-hidden','true');
+ const art=document.createElement('span');art.className='die-form';art.style.backgroundPosition=(col/9*100)+'% '+(row*(extra?20:12.5))+'%';if(extra)art.classList.add('extra-atlas');art.setAttribute('aria-hidden','true');
  const g=document.createElement('span');g.className='glyph';g.innerHTML=glyph(path);
- box.append(art,g);return box;
+ box.append(art);
+ if(finish==='glowbug'||finish==='liquid'){const core=document.createElement('span');core.className='core-movement core-'+finish;core.style.clipPath=extraFaceClip[sides+'-'+variant]||'inset(18% round 16%)';core.setAttribute('aria-hidden','true');if(finish==='glowbug'){for(let j=0;j<4;j++){let dot=document.createElement('i');dot.style.setProperty('--dot-index',j);core.append(dot)}}else{core.append(document.createElement('i'))}box.append(core)}
+ box.append(g);return box;
 }
 function style(el,role,mat){el.style.setProperty('--glyph',role.c);el.style.setProperty('--rim',mat?.c||role.c)}
 function canUpgrade(i){return Object.entries(mats).some(([key,m])=>key!==p.loadout[i]&&!p.owned[i].includes(key)&&level()>=(m.level||1)&&p.bank>=m.cost)}
@@ -152,7 +191,7 @@ if(!d.resolved&&focusedThreat===i)b.classList.add('focused');
 b.setAttribute('aria-label',role.name+' dungeon die '+(i+1)+(d.resolved?', resolved':', '+role.desc));b.onclick=()=>dungeonTap(i);return b}
 function renderDice(){const camp=!p.run,party=camp?p.loadout.map(material=>({material,spent:false})):p.run.party;$('partyDice').replaceChildren(...party.map((d,i)=>partyDie(d,i,camp)));if(p.run)$('dungeonDice').replaceChildren(...p.run.dungeon.map(dungeonDie));else $('dungeonDice').replaceChildren()}
 function btn(id,label,sub='',disabled=false,hide=false){let b=$(id);b.hidden=hide;b.disabled=disabled;b.replaceChildren(document.createTextNode(label));if(sub){let s=document.createElement('small');s.textContent=sub;b.append(s)}}
-function renderActions(){let r=p.run,camp=!r;$('bank').textContent=p.bank;$('foundStat').hidden=camp;$('found').textContent=r?.found||0;$('depth').textContent=camp?(p.best?String(p.best).padStart(2,'0'):'—'):String(r.depth).padStart(2,'0');$('depthLabel').textContent='';$('lairStat').hidden=camp||(!(r.omen||0)&&!r.dungeon.some(x=>x.kind==='rift'&&!x.resolved));$('lair').textContent=r?.dungeon.some(x=>x.kind==='rift'&&!x.resolved)?'AWAKE':(r?.omen||0)+'/3';$('setsBtn').hidden=!camp;$('setsBtn').textContent='DICE SETS';$('setsBtn').classList.toggle('new-finish',newFinishes().length>0);$('setsBtn').setAttribute('aria-label',newFinishes().length?'Dice sets, new cosmetics unlocked':'Change dice set');
+function renderActions(){let r=p.run,camp=!r;$('bank').textContent=p.bank;$('foundStat').hidden=camp;$('found').textContent=r?.found||0;$('depth').textContent=camp?(p.best?String(p.best).padStart(2,'0'):'—'):String(r.depth).padStart(2,'0');$('depthLabel').textContent='';$('lairStat').hidden=camp||(!(r.omen||0)&&!r.dungeon.some(x=>x.kind==='rift'&&!x.resolved));$('lair').textContent=r?.dungeon.some(x=>x.kind==='rift'&&!x.resolved)?'AWAKE':(r?.omen||0)+'/3';$('setsBtn').hidden=!camp;$('setsBtn').textContent='COLLECTION';$('setsBtn').classList.toggle('new-finish',newFinishes().length>0);$('setsBtn').setAttribute('aria-label',newFinishes().length?'Collection, new cosmetics unlocked':'Open collection');if(document.body)document.body.dataset.rackTheme=p.rackTheme;
 $('safeRoom').hidden=!camp;$('dungeon').hidden=camp;if(r)$('vaultAtmosphere').dataset.tone=atmosphereTone(r.depth);
 $('deckLabel').textContent=camp?'Slots':'Modules';$('deckDetail').textContent='';$('note').textContent=camp?(p.last||''):r.log;
 if(camp){$('hint').textContent='';btn('primary','DESCEND','',busy);btn('secondary','','',true,true);return}
@@ -209,9 +248,9 @@ let fxContext=null,fxBus=null,fxSamples=null;
 function usePlaybackSession(){try{if(typeof navigator!=='undefined'&&navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(_){}}
 const roomEffects=['roll-small','roll-large','clear','relic','recall'];
 const effectNames=[...roomEffects,'return','tap',...roomEffects.flatMap(name=>[name+'-stone',name+'-cavern'])],effectPool={};
-function effectVariant(name){if(!p.run||!roomEffects.includes(name))return name;const tone=Number(atmosphereTone(p.run.depth));return name+([1,5,7].includes(tone)?'-stone':'-cavern')}
-function makeEffect(name){let a=new Audio('fx/'+name+'.mp3?v='+(name.startsWith('roll-')&&(name.endsWith('-stone')||name.endsWith('-cavern'))?23:name.endsWith('-stone')||name.endsWith('-cavern')?22:16));a.preload='auto';a.playsInline=true;a.volume=1;if(a.dataset)a.dataset.effect=name;a.hidden=true;document.body?.append?.(a);return a}
-function preloadEffects(){if(typeof Audio==='undefined')return;for(const name of effectNames)if(!effectPool[name])effectPool[name]=[makeEffect(name)]}
+function effectVariant(name){if(!p.run||!roomEffects.includes(name))return name;const tone=Number(atmosphereTone(p.run.depth));return name+([1,5,7].includes(tone)?'-stone':'-cavern')+(p.fxPack!=='space'?'-'+p.fxPack:'')}
+function makeEffect(name){let a=new Audio('fx/'+name+'.mp3?v='+(/-(spring|tape|shimmer)$/.test(name)?24:name.startsWith('roll-')&&(name.endsWith('-stone')||name.endsWith('-cavern'))?24:name.endsWith('-stone')||name.endsWith('-cavern')?24:16));a.preload='auto';a.playsInline=true;a.volume=1;if(a.dataset)a.dataset.effect=name;a.hidden=true;document.body?.append?.(a);return a}
+function preloadEffects(){if(typeof Audio==='undefined')return;const extra=p.fxPack!=='space'?roomEffects.flatMap(name=>[name+'-stone-'+p.fxPack,name+'-cavern-'+p.fxPack]):[];for(const name of [...effectNames,...extra])if(!effectPool[name])effectPool[name]=[makeEffect(name)]}
 function playEffect(name,fallback){
  if(p.fx===false)return;name=effectVariant(name);
  usePlaybackSession();
@@ -277,6 +316,15 @@ function recoverySound(){playEffect('recall',()=>{if(fxSamples)fxPlay(fxSamples.
 function returnSound(){playEffect('return',()=>{if(fxSamples)fxPlay(fxSamples.home,0,.6)});haptic([9,65,7])}
 function updateFX(){const b=$('fxBtn');b.setAttribute('aria-pressed',String(p.fx!==false));b.title=p.fx===false?'Enable effects':'Mute effects and haptics'}
 function toggleFX(){p.fx=p.fx===false;save();updateFX();if(p.fx){if(fxBus)fxBus.gain.value=.56;playEffect('tap',()=>{if(fxSamples)fxPlay(fxSamples.taps[0],0,.28)})}else{stopEffects();try{if(fxBus)fxBus.gain.value=0;if(typeof navigator.vibrate==='function')navigator.vibrate(0)}catch(_){}}}
+function scatterTrace(el,delay){
+ const trace=p.trace;if(trace==='dissolve'||!residuals[trace]||!document.body)return;
+ const rect=el.querySelector('.cube').getBoundingClientRect(),node=document.createElement('span');
+ node.className='residual-burst trace-'+trace;node.setAttribute('aria-hidden','true');
+ node.style.left=(rect.left+rect.width/2)+'px';node.style.top=(rect.top+rect.height/2)+'px';node.style.setProperty('--trace-colour',residuals[trace].colour);
+ for(let i=0;i<12;i++){const dot=document.createElement('i'),a=(i/12)*Math.PI*2+(Math.random()-.5)*.6,dist=15+Math.random()*32;
+  dot.style.setProperty('--tx',Math.cos(a)*dist+'px');dot.style.setProperty('--ty',Math.sin(a)*dist+'px');dot.style.setProperty('--spin',Math.round(Math.random()*230-115)+'deg');dot.style.setProperty('--sz',(trace==='spectral'?3+Math.random()*4:1.3+Math.random()*2.2)+'px');dot.style.setProperty('--wait',delay+Math.random()*100+'ms');node.append(dot)}
+ document.body.append(node);setTimeout(()=>node.remove(),delay+1400);
+}
 async function impactDice(heroes,enemies,kind){
  collisionSound(kind,enemies.length);if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  busy=true;renderSweepLinks();
@@ -287,7 +335,7 @@ async function impactDice(heroes,enemies,kind){
  heroes.forEach((i,n)=>{let el=party[i];el.classList.remove('chosen');el.classList.add('attack');el.style.setProperty('--strike-delay',n*45+'ms')});
  enemies.forEach((i,n)=>{
   let el=dungeon[i];el.classList.remove('target','chosen');el.classList.add(target);el.style.setProperty('--strike-delay',(110+n*68)+'ms');el.style.setProperty('--tip',((i%2?1:-1)*(30+i*3))+'deg');
-  const pulse=document.createElement('span');pulse.className='strike-ring';pulse.setAttribute('aria-hidden','true');el.append(pulse);
+  const pulse=document.createElement('span');pulse.className='strike-ring';pulse.setAttribute('aria-hidden','true');el.append(pulse);if(kind!=='cache')scatterTrace(el,110+n*68);
  });
  try{await new Promise(resolve=>setTimeout(resolve,650+Math.max(0,enemies.length-1)*68))}finally{busy=false}
 }
@@ -381,7 +429,7 @@ function dismissSummary(){if($('runSummary').open)$('runSummary').close();p.last
 function returnCamp(){let r=p.run;if(!r||busy)return;let safe=ready();// Native confirmation dialogs suspend audio on some phones. Confirm in-place,
  // keeping the existing score and audio context untouched on the first tap.
  if(!safe&&r.found>0&&!withdrawArmed){withdrawArmed=true;renderActions();return}
- withdrawArmed=false;let summary=summariseRun(r,safe,level());p.bank+=summary.banked;p.xp+=summary.earned;p.runs++;p.cleared+=r.floors||0;p.lastSummary=summary;p.last='';p.run=null;selected.clear();restoreTarget=null;focusedThreat=null;save();returnSound();render();animate($('scene'),'arrive');showRunSummary(summary)}
+ withdrawArmed=false;let summary=summariseRun(r,safe,level()),earnedBefore=p.earnedRewards||rewardIds(true);p.bank+=summary.banked;p.xp+=summary.earned;p.runs++;p.cleared+=r.floors||0;const allEarned=rewardIds(true);for(const id of allEarned.filter(k=>!earnedBefore.includes(k))){const [cat,k]=id.split(':');const item=rewardCategories[cat][k],name=cat==='dice'?item.name+' dice':cat==='fx'?item.name+' FX':cat==='traces'?item.name+' trace':item.name+' Rack';if(!summary.discoveries.includes(name))summary.discoveries.push(name)}p.earnedRewards=allEarned;p.lastSummary=summary;p.last='';p.run=null;selected.clear();restoreTarget=null;focusedThreat=null;save();returnSound();render();animate($('scene'),'arrive');showRunSummary(summary)}
 function showForge(i){if(p.run||busy)return;forgeIndex=i;let cur=p.loadout[i];$('forgeIndex').textContent=i+1;$('forgeTitle').textContent=mats[cur].name+' · D'+mats[cur].sides;$('currentFaces').innerHTML=deckBar(mats[cur]);let host=$('materials');host.replaceChildren();
 Object.entries(mats).forEach(([key,m])=>{if(cur===key)return;let b=document.createElement('button'),owned=p.owned[i].includes(key),locked=level()<(m.level||1)&&!owned,price=owned?0:m.cost;b.className='material';b.style.setProperty('--colour',m.c);b.disabled=cur===key||locked||p.bank<price;b.innerHTML='<span class="gem">D'+m.sides+'</span><span class="words"><strong>'+m.name+'</strong><small>'+m.desc+'</small>'+deckBar(m)+'</span><span class="price">'+(cur===key?'CURRENT':locked?'LV '+m.level:owned?'OWNED':price+' echoes')+'</span>';b.onclick=()=>{if(p.run||p.bank<price||p.loadout[i]===key||locked)return;p.bank-=price;if(!owned)p.owned[i].push(key);p.loadout[i]=key;p.last=m.name+' patched.';save();$('forge').close();render()};host.append(b)});$('forge').showModal()}
 function updateProgress(){
@@ -396,10 +444,34 @@ function showProgress(){
  for(const [k,route] of Object.entries(routes)){let b=document.createElement('button');b.className='route-option';b.disabled=route.level>l;b.innerHTML='<span><strong>'+route.name+'</strong><small>'+route.desc+'</small></span><span>'+ (p.route===k?'ACTIVE':route.level>l?'LV '+route.level:'SELECT')+'</span>';b.onclick=()=>{if(p.run||route.level>level())return;p.route=k;p.last=route.name;save();render();showProgress()};host.append(b)}
  const list=$('milestoneList');list.replaceChildren();for(const m of milestones){let el=document.createElement('div');el.className='milestone'+(l>=m.level?' unlocked':'');el.innerHTML='<span>Lv '+m.level+'</span><span>'+m.name+'</span><span>'+ (l>=m.level?'✓':'·')+'</span>';list.append(el)}if(!$('progress').open)$('progress').showModal();
 }
-function unlocked(k){return k==='copper'?level()>=6:k==='onyx'?level()>=7:k==='holo'?(p.best>=5||!!p.holoUnlocked):k==='neon'?(p.dragons||0)>0:true}
-function newFinishes(){return ['holo','neon','copper','onyx'].filter(k=>unlocked(k)&&!p.seenFinishes.includes(k))}
-function showSets(){if(p.run||busy)return;renderSets();$('sets').showModal();p.seenFinishes=[...new Set([...p.seenFinishes,...newFinishes()])];save();$('setsBtn').classList.remove('new-finish')}
-function renderSets(){const host=$('setChoices');host.replaceChildren();for(const [key,skin] of Object.entries(sets)){let b=document.createElement('button');b.className='set-option'+(p.set===key?' selected':'');b.disabled=!unlocked(key);if(newFinishes().includes(key))b.classList.add('new-finish');b.style.setProperty('--glyph','#c9ddd7');b.append(cubeEl(roles.blade,roles.blade.path,mats.quartz,key,null,10+Object.keys(sets).indexOf(key)));let strong=document.createElement('strong');strong.textContent=skin.name;b.append(strong);let sm=document.createElement('small');sm.textContent=p.set===key?'SELECTED':unlocked(key)?'':skin.label;b.append(sm);b.onclick=()=>{if(!unlocked(key))return;p.set=key;save();renderSets();render()};host.append(b)}}
+function rewardUnlocked(cat,k){
+ const item=rewardCategories[cat]?.[k];if(!item)return false;
+ if(cat==='dice'){if(k==='holo')return p.best>=5||!!p.holoUnlocked;if(k==='neon')return(p.dragons||0)>0;if(k==='copper')return level()>=6;if(k==='onyx')return level()>=7;}
+ return (!item.level||level()>=item.level)&&(!item.depth||p.best>=item.depth)&&(!item.feedback||(p.dragons||0)>=item.feedback);
+}
+function rewardLocked(cat,k){const entry=rewardCategories[cat][k];return cat==='dice'&&['holo','neon','copper','onyx'].includes(k)||!!(entry.level||entry.depth||entry.feedback)}
+function rewardIds(onlyUnlocked=false){return Object.entries(rewardCategories).flatMap(([c,items])=>Object.keys(items).filter(k=>!onlyUnlocked||rewardUnlocked(c,k)).map(k=>c+':'+k))}
+function unlocked(k){return rewardUnlocked('dice',k)}
+function newFinishes(){return rewardIds(true).filter(id=>{const [cat,k]=id.split(':');return rewardLocked(cat,k)&&!p.seenRewards.includes(id)})}
+let collectionTab='dice';
+function showSets(){if(p.run||busy)return;const freshReward=newFinishes()[0];if(freshReward)collectionTab=freshReward.split(':')[0];renderSets(true);$('sets').showModal()}
+function renderSets(visit=false){
+ const host=$('setChoices'),tabs=$('collectionTabs'),category=collectionTab;
+ const newer=newFinishes();host.replaceChildren();tabs.replaceChildren();
+ for(const [cat,label] of Object.entries(rewardLabels)){
+  const tab=document.createElement('button');tab.className='collection-tab'+(category===cat?' active':'')+(newer.some(id=>id.startsWith(cat+':'))?' unread':'');tab.textContent=label;tab.setAttribute('aria-pressed',String(category===cat));tab.onclick=()=>{collectionTab=cat;renderSets(true)};tabs.append(tab)
+ }
+ for(const [key,item] of Object.entries(rewardCategories[category])){
+  const id=category+':'+key,chosen=p[rewardSelected[category]]===key;
+  let b=document.createElement('button');b.className='set-option'+(chosen?' selected':'');b.disabled=!rewardUnlocked(category,key);
+  if(newer.includes(id))b.classList.add('new-finish');
+  if(category==='dice'){b.style.setProperty('--glyph','#c9ddd7');b.append(cubeEl(roles.blade,roles.blade.path,mats.quartz,key,null,10+Object.keys(sets).indexOf(key)))}
+  else{const swatch=document.createElement('span');swatch.className='cosmetic-swatch swatch-'+category+' sample-'+key;swatch.style.setProperty('--sample',item.colour);swatch.setAttribute('aria-hidden','true');const inner=document.createElement('i');swatch.append(inner);b.append(swatch)}
+  const strong=document.createElement('strong');strong.textContent=item.name;b.append(strong);const sm=document.createElement('small');sm.textContent=chosen?'SELECTED':rewardUnlocked(category,key)?'':item.label;b.append(sm);
+  b.onclick=()=>{if(!rewardUnlocked(category,key)||p.run)return;p[rewardSelected[category]]=key;save();if(category==='fx'){preloadEffects();playEffect('clear-cavern'+(key==='space'?'':'-'+key),()=>{if(fxSamples)fxPlay(fxSamples.hit,0,.35)})}renderSets();render()};host.append(b)
+ }
+ if(visit){p.seenRewards=[...new Set([...p.seenRewards,...newer.filter(id=>id.startsWith(category+':'))])];save();$('setsBtn').classList.toggle('new-finish',newFinishes().length>0)}
+}
 $('fxBtn').onclick=toggleFX;updateFX();$('progressBtn').onclick=showProgress;$('progressClose').onclick=()=>$('progress').close();$('setsBtn').onclick=showSets;$('setsClose').onclick=()=>$('sets').close();
 const ruleTexts={blade:'Hush',ward:'Noise',rune:'Drone',lantern:'Any one creature',key:'Relics',echo:'Recall one module',res:'Hush or Drone',vca:'Noise or Drone',wait:'Recall two modules'};
 $('rulesIcons').replaceChildren(...Object.entries(roles).map(([k,r])=>{let item=document.createElement('div');item.className='rule';item.style.setProperty('--colour',r.c);item.innerHTML=glyph(r.path)+'<span><b>'+r.name+'</b> · '+ruleTexts[k]+'</span>';return item}));
@@ -407,28 +479,28 @@ const rackPlaylist=['0369','0312'];p.track=Math.max(0,Math.floor(Number(p.track)
 const rackTrackUrl=()=>'/audio/'+rackPlaylist[p.track]+'.mp3';
 const scoreTracks=[
  {name:rackPlaylist[p.track],el:$('rackScore'),src:'https://yorkshiremodularsociety.com'+rackTrackUrl()},
- {name:'',el:$('vaultScore'),src:'ambience/room-air.mp3?v=21'},
- {name:'',el:$('beckScore'),src:'ambience/room-body.mp3?v=21'}
+ {name:'',el:$('vaultScore'),src:'ambience/bowl-air.mp3?v=24'},
+ {name:'',el:$('beckScore'),src:'ambience/bowl-depth.mp3?v=24'}
 ];
 scoreTracks[0].el.src=scoreTracks[0].src;scoreTracks[0].el.volume=0;scoreTracks[0].el.loop=true;
 // Never seek or modify the rate of a streaming media element during a depth transition.
-// On iOS this can interrupt the entire playback session. The two steady room-tone loops
+// On iOS this can interrupt the entire playback session. The two steady bowl-resonance loops
 // live in the shared AudioContext, and continue uninterrupted across every floor.
 const silence=()=>scoreTracks.map(()=>0);
 // Each depth has its own acoustic character, spectral distance and room pressure.
-// 0 is the Rack: the ONLY musical track. All other scenes use unpitched air and room pressure, never weather or music.
-const fieldVolume=.065; // a barely-present acoustic floor, well below dice and actions.
+// 0 is the Rack: the ONLY musical track. All other scenes use only the quiet, stretched resonance of YMS’s own bowl samples.
+const fieldVolume=.085; // a barely-present acoustic floor, well below dice and actions.
 const fieldProfiles=[
  {gains:[.5,0,0]},
- {gains:[0,.72,.18],lp:[1450,690],hp:[180,65],rate:[1,1]},
- {gains:[0,.58,.34],lp:[2800,860],hp:[250,70],rate:[.96,.94]},
- {gains:[0,.33,.62],lp:[1250,500],hp:[110,48],rate:[.92,.90]},
- {gains:[0,.59,.25],lp:[2600,730],hp:[190,58],rate:[.88,.85]},
+ {gains:[0,.72,.18],lp:[1450,690],hp:[90,45],rate:[1,1]},
+ {gains:[0,.58,.34],lp:[2800,860],hp:[100,50],rate:[.96,.94]},
+ {gains:[0,.33,.62],lp:[1250,500],hp:[80,42],rate:[.92,.90]},
+ {gains:[0,.59,.25],lp:[2600,730],hp:[110,48],rate:[.88,.85]},
  {gains:[0,.25,.54],lp:[540,320],hp:[95,45],rate:[.82,.80]},
  {gains:[0,.36,.72],lp:[1350,680],hp:[105,48],rate:[.78,.76]},
  {gains:[0,.28,.62],lp:[870,410],hp:[75,42],rate:[.72,.69]},
- {gains:[0,.57,.35],lp:[3000,700],hp:[290,88],rate:[.66,.64]},
- {gains:[0,.62,.19],lp:[3900,590],hp:[450,130],rate:[.61,.59]},
+ {gains:[0,.57,.35],lp:[3000,700],hp:[95,55],rate:[.66,.64]},
+ {gains:[0,.62,.19],lp:[3900,590],hp:[110,60],rate:[.61,.59]},
  {gains:[0,.13,.55],lp:[420,310],hp:[50,39],rate:[.54,.52]}
 ].map((profile,i)=>i?{...profile,gains:[0,profile.gains[1]*fieldVolume,profile.gains[2]*fieldVolume]}:profile);
 let scoreNodes=null,scoreReady=false,scoreWanted=-1,scoreActive=-1,scoreEpoch=0,scoreTimer=null,scoreRAF=null;
