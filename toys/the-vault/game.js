@@ -390,8 +390,10 @@ function renderSets(){const host=$('setChoices');host.replaceChildren();for(cons
 $('fxBtn').onclick=toggleFX;updateFX();$('progressBtn').onclick=showProgress;$('progressClose').onclick=()=>$('progress').close();$('setsBtn').onclick=showSets;$('setsClose').onclick=()=>$('sets').close();
 const ruleTexts={blade:'Hush',ward:'Noise',rune:'Drone',lantern:'Any one creature',key:'Relics',echo:'Recall one module',res:'Hush or Drone',vca:'Noise or Drone',wait:'Recall two modules'};
 $('rulesIcons').replaceChildren(...Object.entries(roles).map(([k,r])=>{let item=document.createElement('div');item.className='rule';item.style.setProperty('--colour',r.c);item.innerHTML=glyph(r.path)+'<span><b>'+r.name+'</b> · '+ruleTexts[k]+'</span>';return item}));
+const rackPlaylist=['0369','0312'];p.track=Math.max(0,Math.floor(Number(p.track)||0))%rackPlaylist.length;
+const rackTrackUrl=()=>'/audio/'+rackPlaylist[p.track]+'.mp3';
 const scoreTracks=[
- {name:'0369',el:$('rackScore'),src:'https://yorkshiremodularsociety.com/audio/0369.mp3'},
+ {name:rackPlaylist[p.track],el:$('rackScore'),src:'https://yorkshiremodularsociety.com'+rackTrackUrl()},
  {name:'',el:$('vaultScore'),src:'ambience/rain.mp3?v=17'},
  {name:'',el:$('beckScore'),src:'ambience/beck.mp3?v=17'}
 ];
@@ -416,7 +418,7 @@ const fieldProfiles=[
  {gains:[0,.13,.74],lp:[450,920],hp:[35,40],rate:[.54,.52]}
 ];
 let scoreNodes=null,scoreReady=false,scoreWanted=-1,scoreActive=-1,scoreEpoch=0,scoreTimer=null,scoreRAF=null;
-let fieldLoading=null,fieldSources=null;
+let fieldLoading=null,fieldSources=null,rackAdvancePending=false;
 let scoreFade={from:silence(),to:silence(),start:0,length:0};
 const scoreScene=()=>!entered||$('title').hidden===false?0:p.run?Number(atmosphereTone(p.run.depth)):0;
 function scenePlaying(scene){return scene===0?!scoreTracks[0].el.paused:!!fieldSources&&fxContext?.state==='running'}
@@ -461,11 +463,18 @@ function loadFields(){
  // This is also preloaded on the title screen. Don't create an unhandled rejection.
  fieldLoading.catch(()=>{});return fieldLoading;
 }
-function updateMusic(){$('track').textContent=scoreScene()===0?'0369':'';$('music').setAttribute('aria-pressed',String(musicOn));$('titleMusic').setAttribute('aria-pressed',String(musicOn))}
+function updateMusic(){$('track').textContent=scoreScene()===0?rackPlaylist[p.track]:'';$('music').setAttribute('aria-pressed',String(musicOn));$('titleMusic').setAttribute('aria-pressed',String(musicOn))}
+// Preload the next piece only after the Rack has faded completely out.
+function advanceRackTrack(){
+ if(!rackAdvancePending)return;
+ const rack=scoreTracks[0];rack.el.pause();
+ p.track=(p.track+1)%rackPlaylist.length;rack.name=rackPlaylist[p.track];rack.src='https://yorkshiremodularsociety.com'+rackTrackUrl();
+ rack.el.src=rack.src;rackAdvancePending=false;save();updateMusic();
+}
 function pauseAfterFade(epoch,target){
  if(epoch!==scoreEpoch)return;
  if(scoreNodes&&scoreTime()<scoreFade.start+scoreFade.length-.03){scoreTimer=setTimeout(()=>pauseAfterFade(epoch,target),250);return;}
- if(!target[0])scoreTracks[0].el.pause();
+ if(!target[0]){scoreTracks[0].el.pause();if(target.slice(1).some(Boolean))advanceRackTrack();}
  if(!target.some(Boolean))scoreActive=-1;
 }
 function fadeScore(target,seconds,epoch){
@@ -505,8 +514,13 @@ async function startScore(room=scoreScene()){
  prepareScore();const epoch=++scoreEpoch;scoreWanted=room;clearTimeout(scoreTimer);updateMusic();
  try{
   if(!scoreNodes)throw Error('Audio unavailable');
-  if(room===0){if(scoreTracks[0].el.paused)await scoreTracks[0].el.play();}
-  else await loadFields();
+  if(room===0){
+   if(rackAdvancePending&&scoreLevels()[0]<.008)advanceRackTrack();
+   if(scoreTracks[0].el.paused)await scoreTracks[0].el.play();
+  }else{
+   if(scoreActive<=0)rackAdvancePending=true;
+   await loadFields();
+  }
   if(epoch!==scoreEpoch||!musicOn)return;
   const target=[...fieldProfiles[room].gains],incoming=scoreActive===-1?2.4:6;
   scoreActive=room;fieldCharacter(room,incoming);fadeScore(target,incoming,epoch);
