@@ -62,7 +62,7 @@ function levelAt(xp){let l=1;while(l<100&&xp>=threshold(l+1))l++;return l}
 function threshold(l){if(l<=thresholds.length)return thresholds[l-1]||0;let k=l-7;return 300+100*k+15*k*(k-1)}
 const level=()=>levelAt(p.xp);
 const fresh=()=>({bank:0,best:0,loadout:Array(N).fill('quartz'),owned:Array.from({length:N},()=>['quartz']),xp:0,runs:0,cleared:0,fx:true,route:'outer',run:null,last:'',lastSummary:null,track:0,set:'metallic',dragons:0});
-let p=fresh(),selected=new Set(),restoreTarget=null,focusedThreat=null,busy=false,entered=false,forgeIndex=0,musicOn=false;
+let p=fresh(),selected=new Set(),restoreTarget=null,focusedThreat=null,withdrawArmed=false,busy=false,entered=false,forgeIndex=0,musicOn=false;
 function load(){try{const raw=localStorage.getItem('yms-vault-party-v1');let d=JSON.parse(raw);if(d&&d.loadout?.length===N&&d.loadout.every(t=>mats[t])&&Number.isFinite(d.bank)){p={...fresh(),...d};if(!Number.isFinite(d.xp))p.xp=Math.max(0,Math.min(160,(d.best||0)*6+(d.dragons||0)*12));return}
 const old=JSON.parse(localStorage.getItem('yms-vault-depth-v1'));if(old&&Array.isArray(old.loadout)){p.bank=Math.max(0,Number(old.bank)||0)+(old.run?.phase==='cleared'?Math.max(0,Number(old.run.found)||0):0);p.best=Math.max(0,Number(old.best)||0);p.track=Number(old.track)||0;p.loadout=Array.from({length:N},(_,i)=>mats[old.loadout[i]]?old.loadout[i]:'quartz');p.xp=p.best*6;}}catch(_){}}
 function save(){try{localStorage.setItem('yms-vault-party-v1',JSON.stringify(p))}catch(_){}}
@@ -177,16 +177,16 @@ else if(selectedParty().length)$('hint').textContent=selectedParty().map(i=>role
 else if(done)$('hint').textContent='';
 else $('hint').textContent='';
 btn('primary','DEEPER','',busy||!done||available()===0);
-btn('secondary',done?'RETURN':'WITHDRAW','',busy);
+btn('secondary',done?'RETURN':withdrawArmed?'LEAVE '+r.found+' ECHOES':'WITHDRAW','',busy);
 }
 function render(){renderDice();renderActions();updateProgress();syncScore()}
 function animate(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
-function partyTap(i){let r=p.run,d=r?.party[i];if(!r||busy||!d)return;
+function partyTap(i){let r=p.run,d=r?.party[i];if(!r||busy||!d)return;if(withdrawArmed){withdrawArmed=false;renderActions()}
 if(d.spent&&(restoreTarget!==null||canRecallSelected())){
  if(restoreTarget!==null){r.dungeon[restoreTarget].resolved=true;r.log='Module restored';restoreTarget=null;}else{let e=selectedParty()[0],double=r.party[e].role==='wait';let second=double?r.party.findIndex((x,j)=>x.spent&&j!==i&&j!==e):-1;r.party[e].spent=true;if(second>=0)r.party[second]={...rollParty(r.party[second].material),pose:poseFor(r.party[second])};r.log=second>=0?'Two modules recalled':'Module recalled';}
  r.party[i]={...rollParty(d.material),pose:poseFor(d)};recoverySound();selected.clear();save();render();return;}
 if(d.spent)return;restoreTarget=null;if(selected.has(i))selected.delete(i);else{if(selected.size>=3)selected.delete([...selected][0]);selected.add(i)}render()}
-async function dungeonTap(i){let r=p.run,d=r?.dungeon[i];if(!r||busy||!d||d.resolved)return;if(d.kind==='rift'&&normalThreats()){r.log='Clear the creatures first';renderActions();return}if(!isThreat(d)&&!ready()){r.log='Creatures first';renderActions();return}
+async function dungeonTap(i){let r=p.run,d=r?.dungeon[i];if(!r||busy||!d||d.resolved)return;if(withdrawArmed){withdrawArmed=false;renderActions()}if(d.kind==='rift'&&normalThreats()){r.log='Clear the creatures first';renderActions();return}if(!isThreat(d)&&!ready()){r.log='Creatures first';renderActions();return}
 if(d.kind==='spring'){if(!spentCount()){r.log='No spent modules';renderActions();return}selected.clear();focusedThreat=null;restoreTarget=i;render();return}
 if(!selectedParty().length){focusedThreat=focusedThreat===i?null:i;r.log='';render();return}
 let cost=spendFor(d.kind);if(!cost){focusedThreat=i;r.log=d.kind==='rift'?'3 different modules':d.kind==='cache'?'Patcher or two modules':threats[d.kind].desc+', Modulator or two modules';render();return}
@@ -302,8 +302,8 @@ async function animateDice(includeParty){
  if(includeParty)party.forEach((el,i)=>{let d=p.run.party[i];time=Math.max(time,rollSolid(el,roles[d.role],mats[d.material].deck.map(k=>roles[k]),i))});
  try{await new Promise(r=>setTimeout(r,time+55))}finally{busy=false;render()}
 }
-async function descend(){if(!entered||busy||p.run)return;p.run=newRun();p.last='';selected.clear();restoreTarget=null;focusedThreat=null;awardFloor();save();await animateDice(true)}
-async function deeper(){let r=p.run;if(!r||!ready()||busy||!available())return;r.depth++;r.dungeon=rollDungeon(r);r.bonus=false;r.log='';if(r.depth>=5&&!p.holoUnlocked&&p.best<5){p.holoUnlocked=true;p.holoNotice=true;discover(r,'Holographic dice');r.log='Holographic set unlocked.'}selected.clear();restoreTarget=null;focusedThreat=null;awardFloor();save();await animateDice(false)}
+async function descend(){if(!entered||busy||p.run)return;p.run=newRun();withdrawArmed=false;p.last='';selected.clear();restoreTarget=null;focusedThreat=null;awardFloor();save();await animateDice(true)}
+async function deeper(){let r=p.run;if(!r||!ready()||busy||!available())return;withdrawArmed=false;r.depth++;r.dungeon=rollDungeon(r);r.bonus=false;r.log='';if(r.depth>=5&&!p.holoUnlocked&&p.best<5){p.holoUnlocked=true;p.holoNotice=true;discover(r,'Holographic dice');r.log='Holographic set unlocked.'}selected.clear();restoreTarget=null;focusedThreat=null;awardFloor();save();await animateDice(false)}
 function xpBreakdown(r,safe){return {chambers:(r.floors||0)*6,feedback:(r.feedback||0)*10,return:safe?6:0,echoes:safe?Math.floor(r.found*1.5):0}}
 function runXP(r,safe){return Math.max(0,Object.values(xpBreakdown(r,safe)).reduce((a,b)=>a+b,0))}
 function summariseRun(r,safe,before){
@@ -332,7 +332,10 @@ function showRunSummary(result){
  $('runSummary').showModal();
 }
 function dismissSummary(){if($('runSummary').open)$('runSummary').close();p.lastSummary=null;save()}
-function returnCamp(){let r=p.run;if(!r||busy)return;let safe=ready();if(!safe&&r.found>0&&!confirm('Leave '+r.found+' echoes behind?'))return;let summary=summariseRun(r,safe,level());p.bank+=summary.banked;p.xp+=summary.earned;p.runs++;p.cleared+=r.floors||0;p.lastSummary=summary;p.last='';p.run=null;selected.clear();restoreTarget=null;focusedThreat=null;save();prepareFX();if(fxSamples)fxPlay(fxSamples.home,0,.6);haptic([9,65,7]);render();animate($('scene'),'arrive');showRunSummary(summary)}
+function returnCamp(){let r=p.run;if(!r||busy)return;let safe=ready();// Native confirmation dialogs suspend audio on some phones. Confirm in-place,
+ // keeping the existing score and audio context untouched on the first tap.
+ if(!safe&&r.found>0&&!withdrawArmed){withdrawArmed=true;renderActions();return}
+ withdrawArmed=false;let summary=summariseRun(r,safe,level());p.bank+=summary.banked;p.xp+=summary.earned;p.runs++;p.cleared+=r.floors||0;p.lastSummary=summary;p.last='';p.run=null;selected.clear();restoreTarget=null;focusedThreat=null;save();prepareFX();if(fxSamples)fxPlay(fxSamples.home,0,.6);haptic([9,65,7]);render();animate($('scene'),'arrive');showRunSummary(summary)}
 function showForge(i){if(p.run||busy)return;forgeIndex=i;let cur=p.loadout[i];$('forgeIndex').textContent=i+1;$('forgeTitle').textContent=mats[cur].name+' · D'+mats[cur].sides;let host=$('materials');host.replaceChildren();
 Object.entries(mats).forEach(([key,m])=>{let b=document.createElement('button'),owned=p.owned[i].includes(key),locked=level()<(m.level||1)&&!owned,price=owned?0:m.cost;b.className='material';b.style.setProperty('--colour',m.c);b.disabled=cur===key||locked||p.bank<price;b.innerHTML='<span class="gem">D'+m.sides+'</span><span class="words"><strong>'+m.name+' · D'+m.sides+'</strong><small>'+m.desc+'</small></span><span class="price">'+(cur===key?'CURRENT':locked?'LV '+m.level:owned?'OWNED':price+' ◇')+'</span>';b.onclick=()=>{if(p.run||p.bank<price||p.loadout[i]===key||locked)return;p.bank-=price;if(!owned)p.owned[i].push(key);p.loadout[i]=key;p.last=m.name+' patched.';save();$('forge').close();render()};host.append(b)});$('forge').showModal()}
 function updateProgress(){
@@ -423,4 +426,4 @@ function toggleMusic(){
 $('music').onclick=toggleMusic;
 $('summaryClose').onclick=dismissSummary;$('runSummary').addEventListener('cancel',e=>{e.preventDefault();dismissSummary()});
 $('enter').onclick=()=>{prepareScore();prepareFX();entered=true;$('title').hidden=true;musicOn=true;render();if(scoreWanted!==scoreScene())startScore(scoreScene());if(p.lastSummary)showRunSummary(p.lastSummary)};
-$('returnHome').onclick=()=>{if(busy)return;$('title').hidden=false;$('enter').textContent='CONTINUE';};$('rulesBtn').onclick=()=>$('rules').showModal();$('rulesClose').onclick=()=>$('rules').close();$('forgeClose').onclick=()=>$('forge').close();$('primary').onclick=()=>p.run?deeper():descend();$('secondary').onclick=returnCamp;if(p.run||p.bank>0)$('enter').textContent='CONTINUE';updateMusic();render()
+$('returnHome').onclick=()=>{if(busy)return;withdrawArmed=false;renderActions();$('title').hidden=false;$('enter').textContent='CONTINUE';};$('rulesBtn').onclick=()=>$('rules').showModal();$('rulesClose').onclick=()=>$('rules').close();$('forgeClose').onclick=()=>$('forge').close();$('primary').onclick=()=>p.run?deeper():descend();$('secondary').onclick=returnCamp;if(p.run||p.bank>0)$('enter').textContent='CONTINUE';updateMusic();render()
