@@ -249,7 +249,7 @@ function usePlaybackSession(){try{if(typeof navigator!=='undefined'&&navigator.a
 const roomEffects=['roll-small','roll-large','clear','relic','recall'];
 const effectNames=[...roomEffects,'return','tap',...roomEffects.flatMap(name=>[name+'-stone',name+'-cavern'])],effectPool={};
 function effectVariant(name){if(!p.run||!roomEffects.includes(name))return name;const tone=Number(atmosphereTone(p.run.depth));return name+([1,5,7].includes(tone)?'-stone':'-cavern')+(p.fxPack!=='space'?'-'+p.fxPack:'')}
-function makeEffect(name){let a=new Audio('fx/'+name+'.mp3?v='+(/-(spring|tape|shimmer)$/.test(name)?24:name.startsWith('roll-')&&(name.endsWith('-stone')||name.endsWith('-cavern'))?24:name.endsWith('-stone')||name.endsWith('-cavern')?24:16));a.preload='auto';a.playsInline=true;a.volume=1;if(a.dataset)a.dataset.effect=name;a.hidden=true;document.body?.append?.(a);return a}
+function makeEffect(name){let a=new Audio('fx/'+name+'.mp3?v='+(/-(spring|tape|shimmer)$/.test(name)?24:name.startsWith('roll-')&&(name.endsWith('-stone')||name.endsWith('-cavern'))?24:name.endsWith('-stone')||name.endsWith('-cavern')?24:name==='return'?26:16));a.preload='auto';a.playsInline=true;a.volume=1;if(a.dataset)a.dataset.effect=name;a.hidden=true;document.body?.append?.(a);return a}
 function preloadEffects(){if(typeof Audio==='undefined')return;const extra=p.fxPack!=='space'?roomEffects.flatMap(name=>[name+'-stone-'+p.fxPack,name+'-cavern-'+p.fxPack]):[];for(const name of [...effectNames,...extra])if(!effectPool[name])effectPool[name]=[makeEffect(name)]}
 function playEffect(name,fallback){
  if(p.fx===false)return;name=effectVariant(name);
