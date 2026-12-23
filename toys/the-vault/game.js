@@ -61,7 +61,7 @@ const thresholds=[0,18,45,85,140,210,300];
 function levelAt(xp){let l=1;while(l<100&&xp>=threshold(l+1))l++;return l}
 function threshold(l){if(l<=thresholds.length)return thresholds[l-1]||0;let k=l-7;return 300+100*k+15*k*(k-1)}
 const level=()=>levelAt(p.xp);
-const fresh=()=>({bank:0,best:0,loadout:Array(N).fill('quartz'),owned:Array.from({length:N},()=>['quartz']),xp:0,runs:0,cleared:0,fx:true,route:'outer',run:null,last:'',track:0,set:'metallic',dragons:0});
+const fresh=()=>({bank:0,best:0,loadout:Array(N).fill('quartz'),owned:Array.from({length:N},()=>['quartz']),xp:0,runs:0,cleared:0,fx:true,route:'outer',run:null,last:'',lastSummary:null,track:0,set:'metallic',dragons:0});
 let p=fresh(),selected=new Set(),restoreTarget=null,busy=false,entered=false,forgeIndex=0,musicOn=false;
 function load(){try{const raw=localStorage.getItem('yms-vault-party-v1');let d=JSON.parse(raw);if(d&&d.loadout?.length===N&&d.loadout.every(t=>mats[t])&&Number.isFinite(d.bank)){p={...fresh(),...d};if(!Number.isFinite(d.xp))p.xp=Math.max(0,Math.min(160,(d.best||0)*6+(d.dragons||0)*12));return}
 const old=JSON.parse(localStorage.getItem('yms-vault-depth-v1'));if(old&&Array.isArray(old.loadout)){p.bank=Math.max(0,Number(old.bank)||0)+(old.run?.phase==='cleared'?Math.max(0,Number(old.run.found)||0):0);p.best=Math.max(0,Number(old.best)||0);p.track=Number(old.track)||0;p.loadout=Array.from({length:N},(_,i)=>mats[old.loadout[i]]?old.loadout[i]:'quartz');p.xp=p.best*6;}}catch(_){}}
@@ -72,16 +72,22 @@ p.owned=Array.from({length:N},(_,i)=>[...new Set(['quartz',p.loadout[i],...(Arra
 if(!routes[p.route]||routes[p.route].level>level())p.route='outer';
 if(p.run){p.run.omen=p.run.omen||0;p.run.route=routes[p.run.route]?p.run.route:'outer';p.run.floors=Math.max(0,Number(p.run.floors??(p.run.depth-1+(p.run.bonus?1:0)))||0);p.run.feedback=Math.max(0,Number(p.run.feedback)||0);}
 save();
-function rollParty(material){return {material,role:pick(mats[material].deck),spent:false}}
-function rollDungeon(r){let n=Math.min(7,3+(routes[r.route]?.extra||0)+Math.floor((r.depth-1)/2)),pool=['fang','stone','veil','cache','spring','rift'];let ds=[];for(let i=0;i<n;i++){let kind=pick(pool);if(kind==='rift'){r.omen++;if(r.omen===3){r.omen=0;ds.push({kind:'rift',resolved:false})}else ds.push({kind:'omen',resolved:true})}else ds.push({kind,resolved:false})}return ds}
-function newRun(){let r={depth:1,found:0,floors:0,feedback:0,route:p.route,party:p.loadout.map(rollParty),dungeon:[],omen:0,bonus:false,log:''};r.dungeon=rollDungeon(r);return r}
+// Every throw gets its own resting pose; it belongs to the saved die, not its UI slot.
+function randomPose(){return {x:Math.random()*2-1,y:Math.random()*2-1,angle:(Math.random()*2-1)*58,scale:.95+Math.random()*.10}}
+function poseFor(d){return d.pose||(d.pose=randomPose())}
+if(p.run){p.run.party.forEach(poseFor);p.run.dungeon.forEach(poseFor);save()}
+function rollParty(material){return {material,role:pick(mats[material].deck),spent:false,pose:randomPose()}}
+function rollDungeon(r){let n=Math.min(7,3+(routes[r.route]?.extra||0)+Math.floor((r.depth-1)/2)),pool=['fang','stone','veil','cache','spring','rift'];let ds=[];for(let i=0;i<n;i++){let kind=pick(pool);if(kind==='rift'){r.omen++;if(r.omen===3){r.omen=0;ds.push({kind:'rift',resolved:false})}else ds.push({kind:'omen',resolved:true})}else ds.push({kind,resolved:false})}return ds.map(d=>({...d,pose:randomPose()}))}
+function newRun(){let r={depth:1,found:0,floors:0,feedback:0,earnings:{creatures:0,relics:0,feedback:0,chambers:0},discoveries:[],route:p.route,party:p.loadout.map(rollParty),dungeon:[],omen:0,bonus:false,log:''};r.dungeon=rollDungeon(r);return r}
 function isThreat(d){return !['cache','spring','omen'].includes(d.kind)}
 function normalThreats(){return p.run?.dungeon.filter(x=>isThreat(x)&&x.kind!=='rift'&&!x.resolved).length||0}
 function unresolved(){return p.run?.dungeon.filter(x=>isThreat(x)&&!x.resolved).length||0}
 function ready(){return !!p.run&&unresolved()===0}
 function available(){return p.run?.party.filter(x=>!x.spent).length||0}
 function spentCount(){return p.run?.party.filter(x=>x.spent).length||0}
-function awardFloor(){if(p.run&&ready()&&!p.run.bonus){let r=p.run;r.bonus=true;r.floors=(r.floors||0)+1;r.found+=1+Math.floor(r.depth/2)+(routes[r.route]?.bonus||0);p.best=Math.max(p.best,r.depth);r.log=r.log?r.log+' · clear':'Clear';if(r.depth===5&&p.best===5&&!p.holoNotice){p.holoNotice=true;r.log+=' · Holographic set unlocked'}}}
+function earnings(r,key,amount){if(!r.earnings)r.earnings={creatures:0,relics:0,feedback:0,chambers:0};r.earnings[key]=(r.earnings[key]||0)+amount}
+function discover(r,name){r.discoveries||=[];if(!r.discoveries.includes(name))r.discoveries.push(name)}
+function awardFloor(){if(p.run&&ready()&&!p.run.bonus){let r=p.run;r.bonus=true;r.floors=(r.floors||0)+1;let reward=1+Math.floor(r.depth/2)+(routes[r.route]?.bonus||0);r.found+=reward;earnings(r,'chambers',reward);p.best=Math.max(p.best,r.depth);r.log=r.log?r.log+' · clear':'Clear';if(r.depth===5&&p.best===5&&!p.holoNotice){p.holoNotice=true;discover(r,'Holographic dice');r.log+=' · Holographic set unlocked'}}}
 const selectedParty=()=>[...selected].filter(i=>!p.run.party[i].spent);
 function canSweep(role,kind){return role===threats[kind].role&&['fang','stone','veil','cache'].includes(kind)||(role==='res'&&['fang','veil'].includes(kind))||(role==='vca'&&['stone','veil'].includes(kind))}
 function spendFor(kind){if(!p.run)return null;let ids=selectedParty();if(!ids.length)return null;if(kind==='rift'){if(normalThreats()||ids.length!==3||new Set(ids.map(i=>p.run.party[i].role)).size!==3)return null;return ids}
@@ -89,12 +95,12 @@ let match=ids.find(i=>canSweep(p.run.party[i].role,kind));if(match!==undefined)r
 function glyph(path){return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+path+'"/></svg>'}
 let serial=0;
 function rngFor(seed){let a=(seed+1)*2654435761>>>0;return ()=>{a^=a<<13;a^=a>>>17;a^=a<<5;return (a>>>0)/4294967296}}
-function placeDie(b,i,camp,dungeon=false){
- const rnd=rngFor((dungeon?91+(p.run?.depth||1)*29:camp?43:17)+i*13);
- b.style.setProperty('--rest',((rnd()-.5)*49).toFixed(1)+'deg');
- b.style.setProperty('--drift-x',((rnd()-.5)*28).toFixed(1)+'px');
- b.style.setProperty('--drift-y',((rnd()-.5)*28).toFixed(1)+'px');
- b.style.setProperty('--size-offset',(0.94+rnd()*.12).toFixed(3));
+function placeDie(b,i,camp,dungeon=false,d=null){
+ const rnd=rngFor(43+i*13),pose=camp?{x:rnd()*2-1,y:rnd()*2-1,angle:(rnd()-.5)*49,scale:.94+rnd()*.12}:poseFor(d);
+ b.style.setProperty('--rest',pose.angle.toFixed(2)+'deg');
+ b.style.setProperty('--drift-x',(pose.x*(camp?10:20)).toFixed(2)+'px');
+ b.style.setProperty('--drift-y',(pose.y*(camp?8:dungeon&&p.run.dungeon.length<=3?30:17)).toFixed(2)+'px');
+ b.style.setProperty('--size-offset',pose.scale.toFixed(4));
 }
 const forms={
  6:{outline:'M16 17 29 7H80Q86 7 89 12L89 67Q89 73 84 78L75 88H18Q12 88 12 82V23Q12 19 16 17Z',top:'M16 17 29 7H80Q86 7 89 12L76 22H19Z',side:'M77 22 89 12V67Q89 73 84 78L75 88V27Z',front:'M18 17H72Q78 17 78 23V80Q78 86 72 86H18Q12 86 12 80V23Q12 17 18 17Z',bevel:'M18 20H72Q75 20 75 24V79Q75 83 71 83H19Q15 83 15 79V24Q15 20 18 20Z',mark:'M20 23H67'},
@@ -127,12 +133,12 @@ function cubeEl(role,path,mat,skinName=null,side=null,seed=1){let box=document.c
  '<clipPath id="'+id+'clip"><path d="'+form.outline+'"/></clipPath><linearGradient id="'+id+'rim" x1=".12" y1="0" x2=".85" y2="1"><stop stop-color="'+skin.shine+'" stop-opacity=".83"/><stop offset=".45" stop-color="'+skin.light+'" stop-opacity=".22"/><stop offset="1" stop-color="'+skin.edge+'" stop-opacity=".78"/></linearGradient><radialGradient id="'+id+'spec" cx=".33" cy=".20" r=".85"><stop stop-color="'+skin.shine+'" stop-opacity=".24"/><stop offset=".5" stop-color="'+skin.shine+'" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient></defs><path d="'+form.outline+'" fill="'+skin.edge+'" stroke="'+skin.edge+'" stroke-width="1.6" stroke-linejoin="round"/><path d="'+form.top+'" fill="url(#'+id+'b)" stroke="'+skin.light+'" stroke-width=".55"/><path d="'+form.side+'" fill="url(#'+id+'c)" stroke="'+skin.edge+'" stroke-width=".7"/><path d="'+form.front+'" fill="url(#'+id+'a)" stroke="'+skin.dark+'" stroke-width=".65"/><g clip-path="url(#'+id+'clip)">'+surface+veins+spec+flecks+scrapes+chip+'<path d="'+form.front+'" fill="url(#'+id+'spec)"/></g><path d="'+form.bevel+'" fill="none" stroke="url(#'+id+'rim)" stroke-width="1.5"/><path d="'+form.mark+'" stroke="'+skin.shine+'" stroke-width=".9" stroke-linecap="round" stroke-opacity=".6"/></svg>';
  box.append(art);let g=document.createElement('span');g.className='glyph';g.innerHTML=glyph(path);box.append(g);return box}
 function style(el,role,mat){el.style.setProperty('--glyph',role.c);el.style.setProperty('--rim',mat?.c||role.c)}
-function partyDie(d,i,camp){let mat=mats[d.material],role=camp?{name:mat.name,c:mat.c,path:'M16 4 27 10v12l-11 6-11-6V10Z M16 4v24M5 10l11 6 11-6'}:roles[d.role];let b=document.createElement('button');b.className='die tier'+mat.tier+(selected.has(i)?' chosen':'')+(d.spent?' spent':'');if(d.spent&&restoreTarget!==null)b.classList.add('recover');style(b,role,mat);placeDie(b,i,camp);b.append(cubeEl(role,role.path,mat,null,null,1+i));let name=document.createElement('span');name.className='name';name.textContent=camp?'D'+mat.sides:role.name;b.append(name);if(camp||d.material!=='quartz'){let s=document.createElement('span');s.className='material-name';s.textContent=mat.name;b.append(s)}
+function partyDie(d,i,camp){let mat=mats[d.material],role=camp?{name:mat.name,c:mat.c,path:'M16 4 27 10v12l-11 6-11-6V10Z M16 4v24M5 10l11 6 11-6'}:roles[d.role];let b=document.createElement('button');b.className='die tier'+mat.tier+(selected.has(i)?' chosen':'')+(d.spent?' spent':'');if(d.spent&&restoreTarget!==null)b.classList.add('recover');style(b,role,mat);placeDie(b,i,camp,false,d);b.append(cubeEl(role,role.path,mat,null,null,1+i));let name=document.createElement('span');name.className='name';name.textContent=camp?'D'+mat.sides:role.name;b.append(name);if(camp||d.material!=='quartz'){let s=document.createElement('span');s.className='material-name';s.textContent=mat.name;b.append(s)}
 b.setAttribute('aria-label',camp?'Patch slot '+(i+1)+', '+mat.name+' die':role.name+' module '+(i+1)+(d.spent?', exhausted':''));if(!camp)b.setAttribute('aria-pressed',String(selected.has(i)));
 b.disabled=busy||(!camp&&d.spent&&restoreTarget===null&&!canRecallSelected());
 b.onclick=()=>camp?showForge(i):partyTap(i);return b}
 function canRecallSelected(){return !!p.run&&selectedParty().length===1&&p.run.party[selectedParty()[0]].role==='echo'||!!p.run&&selectedParty().length===1&&p.run.party[selectedParty()[0]].role==='wait'}
-function dungeonDie(d,i){let role=threats[d.kind],b=document.createElement('button');b.className='die dungeon'+(d.resolved?' resolved':'')+(d.kind==='omen'?' omen':'');style(b,role,null);placeDie(b,i,false,true);b.append(cubeEl(role,role.path,null,null,null,20+i+(p.run?.depth||1)*7));let name=document.createElement('span');name.className='name';name.textContent=role.name;b.append(name);let small=document.createElement('span');small.className='material-name';small.textContent=d.kind==='omen'?'to loop':d.resolved?'resolved':role.desc;b.append(small);b.disabled=busy||d.resolved;
+function dungeonDie(d,i){let role=threats[d.kind],b=document.createElement('button');b.className='die dungeon'+(d.resolved?' resolved':'')+(d.kind==='omen'?' omen':'');style(b,role,null);placeDie(b,i,false,true,d);b.append(cubeEl(role,role.path,null,null,null,20+i+(p.run?.depth||1)*7));let name=document.createElement('span');name.className='name';name.textContent=role.name;b.append(name);let small=document.createElement('span');small.className='material-name';small.textContent=d.kind==='omen'?'to loop':d.resolved?'resolved':role.desc;b.append(small);b.disabled=busy||d.resolved;
 let can=!d.resolved&&((isThreat(d)&&spendFor(d.kind))||(!isThreat(d)&&ready()&&(d.kind==='spring'&&spentCount()||d.kind==='cache'&&spendFor('cache'))));if(can)b.classList.add('target');if(restoreTarget===i)b.classList.add('chosen');
 b.setAttribute('aria-label',role.name+' dungeon die '+(i+1)+(d.resolved?', resolved':', '+role.desc));b.onclick=()=>dungeonTap(i);return b}
 function renderDice(){const camp=!p.run,party=camp?p.loadout.map(material=>({material,spent:false})):p.run.party;$('partyDice').replaceChildren(...party.map((d,i)=>partyDie(d,i,camp)));if(p.run)$('dungeonDice').replaceChildren(...p.run.dungeon.map(dungeonDie));else $('dungeonDice').replaceChildren()}
@@ -154,15 +160,15 @@ function render(){renderDice();renderActions();updateProgress();syncScore()}
 function animate(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
 function partyTap(i){let r=p.run,d=r?.party[i];if(!r||busy||!d)return;
 if(d.spent&&(restoreTarget!==null||canRecallSelected())){
- if(restoreTarget!==null){r.dungeon[restoreTarget].resolved=true;r.log='Module restored';restoreTarget=null;}else{let e=selectedParty()[0],double=r.party[e].role==='wait';let second=double?r.party.findIndex((x,j)=>x.spent&&j!==i&&j!==e):-1;r.party[e].spent=true;if(second>=0)r.party[second]=rollParty(r.party[second].material);r.log=second>=0?'Two modules recalled':'Module recalled';}
- r.party[i]=rollParty(d.material);recoverySound();selected.clear();save();render();return;}
+ if(restoreTarget!==null){r.dungeon[restoreTarget].resolved=true;r.log='Module restored';restoreTarget=null;}else{let e=selectedParty()[0],double=r.party[e].role==='wait';let second=double?r.party.findIndex((x,j)=>x.spent&&j!==i&&j!==e):-1;r.party[e].spent=true;if(second>=0)r.party[second]={...rollParty(r.party[second].material),pose:poseFor(r.party[second])};r.log=second>=0?'Two modules recalled':'Module recalled';}
+ r.party[i]={...rollParty(d.material),pose:poseFor(d)};recoverySound();selected.clear();save();render();return;}
 if(d.spent)return;restoreTarget=null;if(selected.has(i))selected.delete(i);else{if(selected.size>=3)selected.delete([...selected][0]);selected.add(i)}render()}
 async function dungeonTap(i){let r=p.run,d=r?.dungeon[i];if(!r||busy||!d||d.resolved)return;if(d.kind==='rift'&&normalThreats()){r.log='Clear the creatures first';renderActions();return}if(!isThreat(d)&&!ready()){r.log='Creatures first';renderActions();return}
 if(d.kind==='spring'){if(!spentCount()){r.log='No spent modules';renderActions();return}selected.clear();restoreTarget=i;render();return}
 let cost=spendFor(d.kind);if(!cost){r.log=d.kind==='rift'?'3 different modules':d.kind==='cache'?'Patcher or two modules':threats[d.kind].desc+', Modulator or two modules';renderActions();return}
 let sweep=cost.length===1&&canSweep(r.party[cost[0]].role,d.kind);
 let cleared=sweep?r.dungeon.filter(x=>x.kind===d.kind&&!x.resolved):[d];await impactDice(cost,cleared.map(x=>r.dungeon.indexOf(x)),d.kind);cost.forEach(j=>r.party[j].spent=true);cleared.forEach(x=>x.resolved=true);selected.clear();restoreTarget=null;
-let points=(d.kind==='cache'?3:d.kind==='rift'?5:1)*cleared.length;r.found+=points;if(d.kind==='rift'){p.dragons=(p.dragons||0)+1;r.feedback=(r.feedback||0)+1;r.log='Feedback broken · +'+points+' echoes'+(p.dragons===1?' · Neon set unlocked':'');}else r.log='+'+points+' '+(points===1?'echo':'echoes')+(cleared.length>1?' · '+cleared.length+' cleared':d.kind==='cache'?' · relic opened':'');awardFloor();save();render()
+let points=(d.kind==='cache'?3:d.kind==='rift'?5:1)*cleared.length;r.found+=points;earnings(r,d.kind==='cache'?'relics':d.kind==='rift'?'feedback':'creatures',points);if(d.kind==='rift'){p.dragons=(p.dragons||0)+1;r.feedback=(r.feedback||0)+1;if(p.dragons===1)discover(r,'Neon dice');r.log='Feedback broken · +'+points+' echoes'+(p.dragons===1?' · Neon set unlocked':'');}else r.log='+'+points+' '+(points===1?'echo':'echoes')+(cleared.length>1?' · '+cleared.length+' cleared':d.kind==='cache'?' · relic opened':'');awardFloor();save();render()
 }
 // Small procedural percussion and resonances, with independent mute.
 // No sound files or external libraries: everything is generated in the browser.
@@ -223,25 +229,26 @@ function rollSolid(el,face,pool,i){
  if(reduced){clack(0,.52);return 0;}
  const delay=Math.round(Math.random()*105+i*13), duration=Math.round(870+Math.random()*270);rollSound(delay,duration);
  const dir=Math.random()<.5?-1:1, dx=(30+Math.random()*32)*dir, dy=35+Math.random()*35, rest=parseFloat(el.style.getPropertyValue('--rest'))||0;
- const vx=parseFloat(el.style.getPropertyValue('--drift-x'))||0,vy=parseFloat(el.style.getPropertyValue('--drift-y'))||0;
+ const pose=getComputedStyle(el),spread=parseFloat(pose.getPropertyValue('--spread'))||1;
+ const vx=(parseFloat(el.style.getPropertyValue('--drift-x'))||0)*spread,vy=parseFloat(el.style.getPropertyValue('--drift-y'))||0,size=parseFloat(el.style.getPropertyValue('--size-offset'))||1;
  const rx=(Math.random()<.5?-1:1),ry=(Math.random()<.5?-1:1), z=dir*(180+Math.random()*110);
  el.classList.add('rolling');el.style.setProperty('--delay',delay+'ms');el.style.setProperty('--duration',duration+'ms');
  let roller=box;
  if(box.classList.contains('cube-d6')){
-  box.classList.add('rolltrue');roller=document.createElement('span');roller.className='roller';let w=Math.max(26,Math.round(box.getBoundingClientRect().width*.69));roller.style.setProperty('--size',w+'px');roller.style.setProperty('--half',w/2+'px');
+  box.classList.add('rolltrue');roller=document.createElement('span');roller.className='roller';let w=Math.max(26,Math.round(box.offsetWidth*.69));roller.style.setProperty('--size',w+'px');roller.style.setProperty('--half',w/2+'px');
   for(let j=0;j<6;j++){let f=document.createElement('span'),item=j===0?face:pick(pool);f.className='roll-face face-'+j;f.innerHTML=glyph(item.path);roller.append(f)}box.append(roller);
  }
- const solid=roller!==box;
+ const solid=roller!==box,settled=solid?0:rest;
  const point=(x,y,ax,ay,az,scale=1)=>({transform:'translate('+x+'px,'+y+'px) rotateZ('+az+'deg) rotateX('+ax+'deg) rotateY('+ay+'deg) scale('+scale+')'});
  const baseX=solid?0:vx,baseY=solid?0:vy, finalX=solid?-14:0, finalY=solid?23:0;
  const keyframes=[
   {...point(baseX-dx,baseY-dy,rx*70,ry*105,-z*.7,1.18),offset:0,easing:'cubic-bezier(.47,.02,.83,.42)'},
   {...point(baseX-dx*.58,baseY-4,rx*205,ry*195,-z*.32,1),offset:.27,easing:'cubic-bezier(.12,.66,.39,1)'},
   {...point(baseX-dx*.23,baseY-dy*.32,rx*300,ry*280,z*.28,1.07),offset:.42,easing:'cubic-bezier(.47,.02,.85,.54)'},
-  {...point(baseX+dx*.19,baseY+4,rx*350,ry*350,rest+dir*22,1),offset:.58,easing:'ease-out'},
-  {...point(baseX+dx*.09,baseY-8,rx*360+finalX+8,ry*360+finalY-12,rest-dir*9,1.025),offset:.70,easing:'ease-in'},
-  {...point(baseX+dx*.05,baseY+1,rx*360+finalX,ry*360+finalY,rest+dir*4,1),offset:.82,easing:'ease-out'},
-  {...point(baseX,baseY,rx*360+finalX,ry*360+finalY,rest,1),offset:1}
+  {...point(baseX+dx*.19,baseY+4,rx*350,ry*350,settled+dir*22,1),offset:.58,easing:'ease-out'},
+  {...point(baseX+dx*.09,baseY-8,rx*360+finalX+8,ry*360+finalY-12,settled-dir*9,1.025),offset:.70,easing:'ease-in'},
+  {...point(baseX+dx*.05,baseY+1,rx*360+finalX,ry*360+finalY,settled+dir*4,1),offset:.82,easing:'ease-out'},
+  {...point(baseX,baseY,rx*360+finalX,ry*360+finalY,settled,solid?1:size),offset:1}
  ];
  roller.animate(keyframes,{duration,delay,fill:'both'});
  // The physical die lands, then cross-fades to the exact engraved face.
@@ -262,9 +269,36 @@ async function animateDice(includeParty){
  try{await new Promise(r=>setTimeout(r,time+55))}finally{busy=false;render()}
 }
 async function descend(){if(!entered||busy||p.run)return;p.run=newRun();p.last='';selected.clear();restoreTarget=null;awardFloor();save();await animateDice(true)}
-async function deeper(){let r=p.run;if(!r||!ready()||busy||!available())return;r.depth++;r.dungeon=rollDungeon(r);r.bonus=false;r.log='';if(r.depth>=5&&!p.holoUnlocked&&p.best<5){p.holoUnlocked=true;p.holoNotice=true;r.log='Holographic set unlocked.'}selected.clear();restoreTarget=null;awardFloor();save();await animateDice(false)}
-function runXP(r,safe){return Math.max(0,(r.floors||0)*6+(r.feedback||0)*10+(safe?6+Math.floor(r.found*1.5):0))}
-function returnCamp(){let r=p.run;if(!r||busy)return;let safe=ready();if(!safe&&r.found>0&&!confirm('Leave '+r.found+' echoes behind?'))return;let gained=safe?r.found:0,earned=runXP(r,safe),before=level();p.bank+=gained;p.xp+=earned;p.runs++;p.cleared+=r.floors||0;p.last=[gained?'+'+gained+' echoes':'',earned?'+'+earned+' XP':'',level()>before?['Level '+level(),...milestones.filter(m=>m.level>before&&m.level<=level()).map(m=>m.name)].join(' · '):''].filter(Boolean).join(' · ');p.run=null;selected.clear();restoreTarget=null;save();if(earned||gained){prepareFX();if(fxSamples)fxPlay(fxSamples.home,0,.5);haptic([9,65,7])}render();animate($('scene'),'arrive')}
+async function deeper(){let r=p.run;if(!r||!ready()||busy||!available())return;r.depth++;r.dungeon=rollDungeon(r);r.bonus=false;r.log='';if(r.depth>=5&&!p.holoUnlocked&&p.best<5){p.holoUnlocked=true;p.holoNotice=true;discover(r,'Holographic dice');r.log='Holographic set unlocked.'}selected.clear();restoreTarget=null;awardFloor();save();await animateDice(false)}
+function xpBreakdown(r,safe){return {chambers:(r.floors||0)*6,feedback:(r.feedback||0)*10,return:safe?6:0,echoes:safe?Math.floor(r.found*1.5):0}}
+function runXP(r,safe){return Math.max(0,Object.values(xpBreakdown(r,safe)).reduce((a,b)=>a+b,0))}
+function summariseRun(r,safe,before){
+ const xp=xpBreakdown(r,safe),echoes={creatures:0,relics:0,feedback:0,chambers:0,...r.earnings};
+ echoes.earlier=Math.max(0,r.found-Object.values(echoes).reduce((a,b)=>a+b,0));
+ const earned=runXP(r,safe),after=levelAt(p.xp+earned);
+ return {safe,depth:r.depth,floors:r.floors||0,feedback:r.feedback||0,found:r.found,banked:safe?r.found:0,lost:safe?0:r.found,echoes,xp,earned,before,after,totalXP:p.xp+earned,bank:p.bank+(safe?r.found:0),discoveries:[...new Set([...(r.discoveries||[]),...milestones.filter(m=>m.level>before&&m.level<=after).map(m=>m.name)])]};
+}
+function summaryRow(label,value,cls=''){
+ const row=document.createElement('div');row.className='summary-row '+cls;
+ const key=document.createElement('span'),val=document.createElement('b');key.textContent=label;val.textContent=value;row.append(key,val);return row;
+}
+function showRunSummary(result){
+ if(!result||$('runSummary').open)return;
+ $('summaryTitle').textContent=result.safe?'Returned safely':'Run ended';
+ $('summaryDepth').textContent='Depth '+result.depth+' · '+result.floors+' '+(result.floors===1?'chamber':'chambers')+' cleared';
+ const e=$('summaryEchoes'),x=$('summaryXP');e.replaceChildren();x.replaceChildren();
+ for(const [key,label] of [['creatures','Creatures'],['relics','Relics'],['feedback','Feedback'],['chambers','Chamber rewards'],['earlier','Earlier finds']])if(result.echoes[key])e.append(summaryRow(label,'+'+result.echoes[key]));
+ e.append(summaryRow('Found',result.found),summaryRow('Banked','+'+result.banked,'total'));
+ if(!result.safe)e.append(summaryRow('Left behind',result.lost?'−'+result.lost:'0','lost'));
+ for(const [key,label] of [['chambers','Chambers cleared'],['feedback','Feedback broken'],['return','Safe return'],['echoes','Echo bonus']])if(result.xp[key])x.append(summaryRow(label,'+'+result.xp[key]));
+ x.append(summaryRow('Earned','+'+result.earned+' XP','total'));
+ $('summaryLevel').textContent=result.after>result.before?'Level '+result.before+' → '+result.after:'Level '+result.after+' · '+result.totalXP+' XP';
+ const unlock=$('summaryUnlocks');unlock.replaceChildren();if(result.discoveries.length){let h=document.createElement('h3');h.textContent='Discovered';unlock.append(h);for(const name of result.discoveries){let el=document.createElement('p');el.textContent=name;unlock.append(el)}}
+ $('summaryBank').textContent='Rack balance · '+result.bank+' echoes';
+ $('runSummary').showModal();
+}
+function dismissSummary(){if($('runSummary').open)$('runSummary').close();p.lastSummary=null;save()}
+function returnCamp(){let r=p.run;if(!r||busy)return;let safe=ready();if(!safe&&r.found>0&&!confirm('Leave '+r.found+' echoes behind?'))return;let summary=summariseRun(r,safe,level());p.bank+=summary.banked;p.xp+=summary.earned;p.runs++;p.cleared+=r.floors||0;p.lastSummary=summary;p.last='';p.run=null;selected.clear();restoreTarget=null;save();if(summary.earned||summary.banked){prepareFX();if(fxSamples)fxPlay(fxSamples.home,0,.5);haptic([9,65,7])}render();animate($('scene'),'arrive');showRunSummary(summary)}
 function showForge(i){if(p.run||busy)return;forgeIndex=i;let cur=p.loadout[i];$('forgeIndex').textContent=i+1;$('forgeTitle').textContent=mats[cur].name+' · D'+mats[cur].sides;let host=$('materials');host.replaceChildren();
 Object.entries(mats).forEach(([key,m])=>{let b=document.createElement('button'),owned=p.owned[i].includes(key),locked=level()<(m.level||1)&&!owned,price=owned?0:m.cost;b.className='material';b.style.setProperty('--colour',m.c);b.disabled=cur===key||locked||p.bank<price;b.innerHTML='<span class="gem">D'+m.sides+'</span><span class="words"><strong>'+m.name+' · D'+m.sides+'</strong><small>'+m.desc+'</small></span><span class="price">'+(cur===key?'CURRENT':locked?'LV '+m.level:owned?'OWNED':price+' ◇')+'</span>';b.onclick=()=>{if(p.run||p.bank<price||p.loadout[i]===key||locked)return;p.bank-=price;if(!owned)p.owned[i].push(key);p.loadout[i]=key;p.last=m.name+' patched.';save();$('forge').close();render()};host.append(b)});$('forge').showModal()}
 function updateProgress(){
@@ -353,5 +387,6 @@ function toggleMusic(){
  else{musicOn=true;startScore(scoreScene())}
 }
 $('music').onclick=toggleMusic;
-$('enter').onclick=()=>{prepareScore();prepareFX();entered=true;$('title').hidden=true;musicOn=true;render();if(scoreWanted!==scoreScene())startScore(scoreScene())};
+$('summaryClose').onclick=dismissSummary;$('runSummary').addEventListener('cancel',e=>{e.preventDefault();dismissSummary()});
+$('enter').onclick=()=>{prepareScore();prepareFX();entered=true;$('title').hidden=true;musicOn=true;render();if(scoreWanted!==scoreScene())startScore(scoreScene());if(p.lastSummary)showRunSummary(p.lastSummary)};
 $('returnHome').onclick=()=>{if(busy)return;$('title').hidden=false;$('enter').textContent='CONTINUE';};$('rulesBtn').onclick=()=>$('rules').showModal();$('rulesClose').onclick=()=>$('rules').close();$('forgeClose').onclick=()=>$('forge').close();$('primary').onclick=()=>p.run?deeper():descend();$('secondary').onclick=returnCamp;if(p.run||p.bank>0)$('enter').textContent='CONTINUE';updateMusic();render()
