@@ -38,3 +38,78 @@ dialog{background:#0b0e17;color:var(--fg);max-width:420px;width:calc(100% - 36px
 /* Quiet play surface: no permanent tutorial copy. */
 .scene .overline{display:none}.scene-caption h1{font-size:21px;max-width:305px;margin:0 auto}.safe{gap:24px}.dungeon-title{font-size:14px;font-weight:400;color:#b6b4c2;margin:0 0 19px;letter-spacing:1.3px;text-transform:uppercase}.dungeon-dice{gap:11px;max-width:340px}.die.dungeon.resolved .material-name{visibility:hidden}.die.dungeon.resolved .name{opacity:.3}
 .hint{font-size:11px;min-height:16px;margin:13px 0 12px;color:#a29faf;letter-spacing:.2px}.note{font-size:10px;min-height:14px;margin-top:10px;letter-spacing:.25px;opacity:.88}.primary,.secondary{height:48px}.foot{margin-top:8px}.set-choices{margin-top:14px}.set-option{min-height:113px}.set-option strong{font-size:13px}.set-option small{min-height:10px}.die.dungeon .material-name{font-size:8px;opacity:.75}.deckDetail{font-size:9px}.wallet{margin-top:13px}.title p{margin:0 0 12px}.title small{opacity:.75}
+
+/* A lived-in tabletop: soft directional light, unpolished surfaces, quiet typography. */
+:root{--fg:#dedbd3;--muted:#aaa69e;--dim:#8c8981;--line:#eee3cb18}
+body::before{content:"";position:fixed;z-index:0;inset:0;pointer-events:none;background:radial-gradient(ellipse at 35% 27%,#b3a28712 0%,#26262016 33%,#02030380 92%),linear-gradient(130deg,#14151144,#080a0c3d 55%,#0909079e);mix-blend-mode:normal}
+body::after{content:"";position:fixed;z-index:0;inset:0;pointer-events:none;background:url(table.webp) repeat;background-size:260px;opacity:.115;mix-blend-mode:soft-light}
+.game{max-width:640px;padding-inline:clamp(22px,6vw,40px);padding-top:max(19px,env(safe-area-inset-top));padding-bottom:max(13px,env(safe-area-inset-bottom))}
+.mast{min-height:34px}.brand{font-family:Georgia,serif;letter-spacing:1.3px;font-size:16px;color:#dedbd3;font-weight:400}.music{gap:2px}.music button{color:#a39e91}
+.wallet{margin-top:8px;gap:14px;align-items:center}.wallet>div{gap:5px}.wallet small{font-size:9px;letter-spacing:.2px;text-transform:lowercase;color:#a4a096}.wallet b{font-family:Georgia,serif;font-variant-numeric:tabular-nums;font-size:17px;color:#e4dfcf}.wallet #found{color:#c7d3b0}
+.scene{margin:12px 0 3px;min-height:220px}.dungeon-title{font-family:Georgia,serif;font-size:16px;letter-spacing:.2px;text-transform:none;color:#aaa79d;margin:3px 0 13px;text-align:left;padding-left:6px;opacity:.85}
+#dungeon{justify-content:center}.safe{gap:17px}.hearth{opacity:.67;transform:rotate(-5deg)}.scene-caption h1{font-family:Georgia,serif;font-size:23px;letter-spacing:.05px;color:#d1cdc0}
+.sectionline{font-size:11px;letter-spacing:.2px;margin:0 0 10px;color:#a7a395;font-family:Georgia,serif;font-size:15px}.sets-btn{font-size:10px;letter-spacing:.1px;text-transform:lowercase;color:#cbc7ba}
+.dice{grid-template-columns:repeat(3,minmax(0,1fr));max-width:360px;margin:auto;gap:8px 18px;justify-items:center;align-items:center}
+.dungeon-dice,.dungeon-dice:has(>.die:nth-child(4)){max-width:390px;gap:8px 18px;justify-items:center;align-items:center}
+.dungeon-dice:has(>.die:nth-child(7)){max-width:420px;gap:7px 10px}
+.die{width:100%;max-width:100px;gap:1px;min-height:62px;isolation:isolate;transition:opacity .15s}
+.die .cube{width:min(100%,78px);transform:translate(var(--drift-x,0px),var(--drift-y,0px)) rotate(var(--rest,0deg)) scale(var(--size-offset,1));transform-origin:50% 52%;transition:transform .18s ease,filter .2s,opacity .25s}
+.die .cube::before{content:"";position:absolute;left:13%;right:8%;bottom:5%;height:26%;border-radius:50%;background:#000b;filter:blur(5px);z-index:-1;transform:translate(7px,3px) rotate(7deg);pointer-events:none}
+.die .die-form,.set-option .die-form{filter:drop-shadow(2px 5px 2px #000b) drop-shadow(5px 9px 6px #0005)}
+.die .glyph,.set-option .glyph{filter:drop-shadow(0px -.65px .22px #0009) drop-shadow(.4px .75px .28px #fff6)}
+.die .glyph svg,.set-option .glyph svg{stroke-width:1.8}
+.die.dungeon .glyph{color:var(--glyph);filter:drop-shadow(0 -.7px .3px #000d) drop-shadow(.4px .65px .22px #d5bd9f40)}
+.die .name,.die.dungeon .name{font-size:10px;letter-spacing:0;color:#c8c4b8;font-weight:400;text-transform:none;text-align:center;white-space:normal;margin-top:6px;min-height:14px}
+.die .material-name{font-size:9px;text-transform:none;letter-spacing:0;color:#a7a395;margin:0;line-height:1.15}
+.die.dungeon .material-name{display:none}.die.dungeon.resolved .name{opacity:.35}.die.dungeon.resolved .cube,.die.spent .cube{filter:grayscale(.85);opacity:.2;transform:translate(var(--drift-x,0),var(--drift-y,0)) rotate(var(--rest,0deg)) scale(.95)}
+.die.chosen .cube{transform:translate(var(--drift-x,0),calc(var(--drift-y,0px) - 5px)) rotate(var(--rest,0deg)) scale(1.08);filter:drop-shadow(0 0 6px #edddae80)}
+.die.chosen:after{top:auto;bottom:0;left:10%;font-size:11px;color:#ede6c7}.die.dungeon.target .cube{transform:translate(var(--drift-x,0),var(--drift-y,0)) rotate(var(--rest,0deg));filter:drop-shadow(0 0 6px #e7dcb379)}.die.dungeon.chosen .cube{filter:drop-shadow(0 0 7px #d6efe0);transform:translate(var(--drift-x,0),calc(var(--drift-y,0px) - 4px)) rotate(var(--rest,0deg))}
+.hint{margin:8px 0 6px;min-height:15px;color:#b6b1a6;font-size:11px;letter-spacing:0}.hint:empty{visibility:hidden}.note{margin-top:6px;min-height:14px;color:#b8b3a6;font-size:11px;letter-spacing:0}.note:empty{visibility:hidden}
+.actions{gap:18px;max-width:350px;margin:auto}.primary,.secondary{min-height:43px;height:43px;border:0;border-bottom:1px solid #b9b0a260;background:transparent;letter-spacing:.3px;text-transform:lowercase;font-family:Georgia,serif;font-size:19px;color:#ded6c4;text-shadow:none;border-radius:0}.secondary{color:#b6afa0;border-color:#b9b0a232}.primary:hover:not(:disabled),.secondary:hover:not(:disabled){background:#eee1c009;border-color:#e1d5b7}.primary:disabled{opacity:.27}.foot{margin-top:1px}
+.title .sigil{opacity:.47}.title h2{font-family:Georgia,serif;font-weight:400;letter-spacing:5px;color:#e4ded1;text-indent:5px}.title p{font-size:12px;letter-spacing:.2px}.title small{display:none}.title .primary{width:135px;margin-top:8px}
+dialog{background:#151513;border:1px solid #d5cbb632;box-shadow:0 14px 60px #0009;border-radius:0}dialog h2{font-family:Georgia,serif;color:#ded8c8}.set-choices{gap:8px 14px}.set-option{border:0!important;border-bottom:1px solid #d5cbb626!important;min-height:105px;padding:4px;gap:3px}.set-option .cube{width:76px;transform:rotate(-12deg)}.set-option:nth-child(even) .cube{transform:rotate(9deg)}.set-option.selected{background:#d1c7aa0b;border-bottom-color:#d1c7aa77!important}.set-option strong{font-family:Georgia,serif;font-size:15px}.set-option small{font-size:9px}
+.die.rolling .cube,.die.rolling .cube.rolltrue{animation:none!important}
+.die.rolling .cube.rolltrue .die-form,.die.rolling .cube.rolltrue>.glyph{visibility:visible;opacity:0}
+.die.rolling .cube.rolltrue{transform:translate(var(--drift-x,0px),var(--drift-y,0px));perspective:360px;overflow:visible}
+.die.rolling .cube.rolltrue .die-form,.die.rolling .cube.rolltrue>.glyph{transform:rotate(var(--rest,0deg));transform-origin:50% 52%}
+.die.rolling .cube.rolltrue>.glyph{transform:rotate(var(--rest,0deg));transform-origin:62% 55%}
+.die.rolling .name,.die.rolling .material-name{opacity:.05}
+.die.rolling .cube::before{animation:rolling-shadow var(--duration) ease-out both;animation-delay:var(--delay)}
+@keyframes rolling-shadow{0%{opacity:.25;transform:translate(0,45px) scale(1.3)}27%,58%,82%{opacity:.9;transform:translate(7px,3px) scale(1)}42%{opacity:.4;transform:translate(4px,17px) scale(1.15)}70%{opacity:.6;transform:translate(6px,9px) scale(1.05)}100%{opacity:.9;transform:translate(7px,3px) scale(1)}}
+.roller{animation:none!important}
+.roll-face{background-image:url(wear.webp),radial-gradient(ellipse at 28% 22%,var(--roll-light),var(--roll-mid) 44%,var(--roll-dark) 105%);background-size:105px,cover;background-blend-mode:soft-light,normal;box-shadow:inset 1px 1px 2px var(--roll-shine),inset -2px -2px 5px var(--roll-dark);border:1px solid color-mix(in srgb,var(--roll-mid) 70%,var(--roll-shine));border-radius:9%}
+.roll-face svg{filter:drop-shadow(0 -.5px .3px #0009) drop-shadow(0 .5px .3px #fffa)}
+@media(min-width:540px){.dice{grid-template-columns:repeat(6,minmax(0,1fr));max-width:560px;gap:10px}.die .cube{width:min(100%,90px)}.dungeon-dice,.dungeon-dice:has(>.die:nth-child(4)){max-width:440px;gap:20px}.dungeon-dice:has(>.die:nth-child(7)){max-width:460px}.scene{min-height:275px}}
+@media(max-height:740px) and (max-width:539px){.game{padding-top:8px;padding-bottom:6px}.scene{min-height:195px}.die .cube{width:min(100%,65px)}.die .name,.die.dungeon .name{margin-top:4px;font-size:9px}.dice,.dungeon-dice,.dungeon-dice:has(>.die:nth-child(4)){gap:4px 10px}.sectionline{margin-bottom:2px}.dungeon-title{margin-bottom:7px}.hearth{width:88px;height:66px}.safe{gap:8px}.scene-caption h1{font-size:19px}.actions{gap:14px}.primary,.secondary{height:38px;min-height:38px}.hint{margin:7px 0 3px}.note{margin-top:4px}}
+/* Dice sit off-axis like a handful dropped and nudged around on cloth. */
+.dice .die:nth-child(2),.dungeon-dice .die:nth-child(2){margin-top:-8px}
+.dice .die:nth-child(4),.dungeon-dice .die:nth-child(4){margin-left:10px}
+.dice .die:nth-child(5),.dungeon-dice .die:nth-child(5){margin-top:10px}
+.die .name,.die .material-name{transform:translateX(calc(var(--drift-x,0px) * .65))}
+.dungeon-dice .die:nth-child(3){margin-top:11px}
+.dungeon-dice .die:nth-child(7){grid-column:2 / 4}
+@media(min-width:540px){.dice .die:nth-child(5){margin-top:10px}}
+/* A strike is a physical knock, flicker and fallen die, not a disappearing label. */
+.die.attack .cube{animation:hero-strike .57s cubic-bezier(.18,.65,.32,1) both;animation-delay:var(--strike-delay,0ms)}
+@keyframes hero-strike{
+ 0%{transform:translate(var(--drift-x,0px),calc(var(--drift-y,0px) - 5px)) rotate(var(--rest,0deg)) scale(1.08);filter:drop-shadow(0 0 6px #e5dabc)}
+ 25%{transform:translate(var(--drift-x,0px),calc(var(--drift-y,0px) - 24px)) rotate(calc(var(--rest,0deg) - 9deg)) scale(1.12);filter:drop-shadow(0 0 9px #f0dec6a0)}
+ 42%{transform:translate(var(--drift-x,0px),calc(var(--drift-y,0px) - 5px)) rotate(calc(var(--rest,0deg) + 5deg)) scale(1.04);filter:drop-shadow(0 0 4px #d1bea0a0)}
+ 100%{transform:translate(var(--drift-x,0px),var(--drift-y,0px)) rotate(var(--rest,0deg)) scale(.95);filter:grayscale(.85);opacity:.2}}
+.die.struck .cube{animation:monster-strike .53s cubic-bezier(.16,.62,.29,1) both;animation-delay:var(--strike-delay)}
+@keyframes monster-strike{
+ 0%{transform:translate(var(--drift-x,0px),var(--drift-y,0px)) rotate(var(--rest,0deg));opacity:1}
+ 12%{transform:translate(calc(var(--drift-x,0px) + 5px),calc(var(--drift-y,0px) - 3px)) rotate(calc(var(--rest,0deg) + 7deg)) scale(1.13);filter:brightness(2.0) drop-shadow(0 0 7px #ecc4ad)}
+ 42%{transform:translate(calc(var(--drift-x,0px) - 6px),calc(var(--drift-y,0px) - 10px)) rotate(calc(var(--rest,0deg) + var(--tip))) rotateX(37deg) scale(.97);filter:brightness(1.25);opacity:.92}
+ 67%{transform:translate(calc(var(--drift-x,0px) + 3px),calc(var(--drift-y,0px) + 2px)) rotate(calc(var(--rest,0deg) + var(--tip))) rotateX(-12deg) scale(.87);filter:grayscale(.65);opacity:.52}
+ 100%{transform:translate(var(--drift-x,0px),var(--drift-y,0px)) rotate(var(--rest,0deg)) scale(.95);filter:grayscale(.85);opacity:.2}
+}
+.die .strike-ring{position:absolute;z-index:2;pointer-events:none;left:50%;top:43%;width:45px;height:45px;margin-left:-22.5px;margin-top:-22.5px;border-radius:50%;opacity:0;border:1px solid #e7c7ac;box-shadow:0 0 9px #f4dfbf52;animation:impact-ripple .42s ease-out both;animation-delay:var(--strike-delay)}
+@keyframes impact-ripple{0%{transform:scale(.3);opacity:0}15%{opacity:.9}100%{transform:scale(2);opacity:0}}
+.die.opened .cube{animation:treasure-open .52s ease-out both;animation-delay:var(--strike-delay)}
+@keyframes treasure-open{0%{opacity:1}20%{filter:brightness(1.9) drop-shadow(0 0 9px #dfd2a3);transform:translate(var(--drift-x),calc(var(--drift-y) - 7px)) rotate(var(--rest)) scale(1.12)}100%{filter:grayscale(.85);opacity:.2;transform:translate(var(--drift-x),var(--drift-y)) rotate(var(--rest)) scale(.95)}}
+.die.struck .name,.die.opened .name,.die.attack .name{animation:fade-label .54s ease-out both;animation-delay:var(--strike-delay,0ms)}
+@keyframes fade-label{0%{opacity:1}100%{opacity:.35}}
+.die.dungeon.resolved .name{text-decoration:line-through;text-decoration-color:#b8ae9a8c;opacity:.53}
+.die.dungeon.resolved .cube{transform:translate(var(--drift-x,0px),var(--drift-y,0px)) rotate(calc(var(--rest,0deg) + 14deg)) scale(.88);opacity:.24}
+.die.dungeon.resolved .cube::before{opacity:.45}
