@@ -96,24 +96,22 @@ function atmosphereTone(depth){const d=Math.max(1,Math.floor(Number(depth)||1));
 function directMatch(role,kind){return canSweep(role,kind)||(role==='lantern'&&isThreat({kind})&&kind!=='rift')}
 function helpfulColour(d,i){
  if(!p.run||busy||d.spent)return null;
- const r=p.run,focus=focusedThreat===null?null:r.dungeon[focusedThreat],eligible=r.dungeon.filter(t=>!t.resolved&&(isThreat(t)?t.kind!=='rift'||!normalThreats():ready()&&t.kind==='cache'));
+ const r=p.run,focus=focusedThreat===null?null:r.dungeon[focusedThreat];
+ const eligible=r.dungeon.filter(t=>!t.resolved&&(t.kind==='rift'?!normalThreats():isThreat(t)||ready()&&t.kind==='cache'));
  if(focus&&!focus.resolved){
-  if(focus.kind==='rift'&&!normalThreats()){
-   const chosen=selectedParty().filter(j=>j!==i);return chosen.some(j=>r.party[j].role===d.role)?null:threats.rift.c;
+  if(!eligible.includes(focus))return null;
+  if(focus.kind==='rift'){
+   // A third distinct module is a real match. Don't light every potential combination.
+   const chosen=selectedParty().filter(j=>j!==i);
+   return chosen.length===2&&new Set(chosen.map(j=>r.party[j].role)).size===2&&!chosen.some(j=>r.party[j].role===d.role)?threats.rift.c:null;
   }
-  if(focus.kind==='cache'&&!ready()||focus.kind==='rift'||focus.kind==='spring')return null;
-  if(directMatch(d.role,focus.kind))return threats[focus.kind].c;
-  // If two modules are needed, softly invite the remaining partners.
-  if(available()>=2&&(!r.party.some(m=>!m.spent&&directMatch(m.role,focus.kind))||selectedParty().length&&!selectedParty().some(j=>directMatch(r.party[j].role,focus.kind))))return '#c3b6a0';
-  return null;
+  return directMatch(d.role,focus.kind)?threats[focus.kind].c:null;
  }
- if((d.role==='echo'||d.role==='wait')&&spentCount())return roles.echo.c;
+ // Once modules are selected, the clearable *targets* provide the feedback.
+ // Never blanket-highlight a party just because arbitrary pairs can be spent.
+ if(selected.size)return null;
  const target=eligible.find(t=>directMatch(d.role,t.kind));
- if(target)return threats[target.kind].c;
- if(eligible.some(t=>t.kind==='rift'))return threats.rift.c;
- // When no direct match exists, indicate the option to use any two modules.
- if(available()>=2&&eligible.some(t=>!r.party.some(m=>!m.spent&&directMatch(m.role,t.kind))))return '#c3b6a0';
- return null;
+ return target?threats[target.kind].c:null;
 }
 function addAura(b,colour){if(!colour)return;b.classList.add('invited');b.style.setProperty('--call-colour',colour);const aura=document.createElement('span');aura.className='call-aura';aura.setAttribute('aria-hidden','true');b.querySelector('.cube').append(aura)}
 function glyph(path){return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+path+'"/></svg>'}
@@ -163,8 +161,8 @@ b.disabled=busy||(!camp&&d.spent&&restoreTarget===null&&!canRecallSelected());
 if(!camp)addAura(b,d.spent&&(restoreTarget!==null||canRecallSelected())?roles.echo.c:helpfulColour(d,i));b.onclick=()=>camp?showForge(i):partyTap(i);return b}
 function canRecallSelected(){return !!p.run&&selectedParty().length===1&&p.run.party[selectedParty()[0]].role==='echo'||!!p.run&&selectedParty().length===1&&p.run.party[selectedParty()[0]].role==='wait'}
 function dungeonDie(d,i){let role=threats[d.kind],b=document.createElement('button');b.className='die dungeon'+(d.resolved?' resolved':'')+(d.kind==='omen'?' omen':'');style(b,role,null);placeDie(b,i,false,true,d);b.append(cubeEl(role,role.path,null,null,null,20+i+(p.run?.depth||1)*7));let name=document.createElement('span');name.className='name';name.textContent=role.name;b.append(name);let small=document.createElement('span');small.className='material-name';small.textContent=d.kind==='omen'?'to loop':d.resolved?'resolved':role.desc;b.append(small);b.disabled=busy||d.resolved;
-let can=!d.resolved&&((isThreat(d)&&spendFor(d.kind))||(!isThreat(d)&&ready()&&(d.kind==='spring'&&spentCount()||d.kind==='cache'&&spendFor('cache'))));if(can){b.classList.add('target');addAura(b,role.c)}if(restoreTarget===i)b.classList.add('chosen');
-if(!d.resolved&&focusedThreat===i){b.classList.add('focused');if(!can)addAura(b,role.c)}
+let can=!busy&&!d.resolved&&((isThreat(d)&&spendFor(d.kind))||(!isThreat(d)&&ready()&&(d.kind==='spring'&&spentCount()||d.kind==='cache'&&spendFor('cache'))));if(can){b.classList.add('target');addAura(b,role.c)}if(restoreTarget===i)b.classList.add('chosen');
+if(!d.resolved&&focusedThreat===i)b.classList.add('focused');
 b.setAttribute('aria-label',role.name+' dungeon die '+(i+1)+(d.resolved?', resolved':', '+role.desc));b.onclick=()=>dungeonTap(i);return b}
 function renderDice(){const camp=!p.run,party=camp?p.loadout.map(material=>({material,spent:false})):p.run.party;$('partyDice').replaceChildren(...party.map((d,i)=>partyDie(d,i,camp)));if(p.run)$('dungeonDice').replaceChildren(...p.run.dungeon.map(dungeonDie));else $('dungeonDice').replaceChildren()}
 function btn(id,label,sub='',disabled=false,hide=false){let b=$(id);b.hidden=hide;b.disabled=disabled;b.replaceChildren(document.createTextNode(label));if(sub){let s=document.createElement('small');s.textContent=sub;b.append(s)}}
@@ -211,16 +209,26 @@ function prepareFX(){
    fxBus=fxContext.createGain();fxBus.gain.value=.56;fxBus.connect(fxContext.destination);
    const rate=fxContext.sampleRate;
    function make(len,fn){let b=fxContext.createBuffer(1,Math.ceil(rate*len),rate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=fn(i/rate,i);return b}
+   // Rounded, low-pass tactile noise and resonant tails. Smooth both ends,
+   // so even stacked dice are a quiet wash rather than a pile of ticks.
+   const tau=2*Math.PI, smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+   function envelope(t,attack,decay,len){return smooth(t/attack)*Math.exp(-t*decay)*smooth((len-t)/.12)}
    const taps=Array.from({length:8},(_,i)=>{
-    let r=rngFor(200+i*7),prev=0,f=160+r()*150,g=560+r()*600;
-    return make(.15,(t)=>{let n=r()*2-1;prev=.37*prev+.63*n;let attack=Math.min(1,t/.0008),wood=(Math.sin(2*Math.PI*f*t)*.22+Math.sin(2*Math.PI*g*t)*.15)*Math.exp(-t*66);let scratch=(n-prev)*.38*Math.exp(-t*155);return attack*(wood+scratch+prev*.15*Math.exp(-t*75))})
+    const r=rngFor(200+i*7),f=138+r()*89,cutoff=340+r()*180,len=.46;
+    const alpha=1-Math.exp(-tau*cutoff/rate);let low=0,deep=0;
+    return make(len,t=>{const n=r()*2-1;low+=alpha*(n-low);deep+=alpha*.42*(low-deep);const felt=deep*.58*envelope(t,.013,18,len);const stone=(Math.sin(tau*f*t)*.16+Math.sin(tau*f*1.82*t)*.035)*envelope(t,.016,12,len);const after=(Math.sin(tau*f*.99*t)*.022)*envelope(t,.065,6,len);return felt+stone+after})
    });
-   let rs=rngFor(719),last=0;
-   const hit=make(.23,t=>{let n=rs()*2-1;last=.47*last+.53*n;let a=Math.min(1,t/.001);return a*(last*.42*Math.exp(-t*46)+(Math.sin(2*Math.PI*123*t)*.38+Math.sin(2*Math.PI*286*t)*.13)*Math.exp(-t*29))});
-   function tone(freq,decay,offset,t){let q=t-offset;if(q<0)return 0;return Math.min(1,q/.012)*(Math.sin(2*Math.PI*freq*q)*.7+Math.sin(2*Math.PI*freq*2.01*q)*.14*Math.exp(-q*9))*Math.exp(-q*decay)}
-   const collect=make(1.25,t=>.31*tone(261.63,5.1,0,t)+.21*tone(392,4.5,.075,t)+.13*tone(523.25,4.4,.14,t));
-   const recover=make(.96,t=>.28*tone(196,4.5,0,t)+.17*tone(293.66,5.6,.056,t));
-   const home=make(1.4,t=>.24*tone(130.81,3.9,0,t)+.17*tone(196,3.7,.14,t)+.13*tone(261.63,3.9,.25,t));
+   function shade(freq,decay,attack,offset,t,len,phase=0){
+    let q=t-offset;if(q<0)return 0;let bend=Math.sin(q*.9+phase)*.17;
+    return envelope(q,attack,decay,len-offset)*(Math.sin(tau*freq*q+bend)*.78+Math.sin(tau*freq*2.003*q+bend)*.14*Math.exp(-q*2.8));
+   }
+   // Deep, almost bowed resonance when a creature dissolves. A small diffuse
+   // echo has its own soft attack, rather than a hard digital repeat.
+   const hit=make(2.5,t=>.35*shade(110,2.05,.075,0,t,2.5)+.16*shade(165.1,2.3,.12,.045,t,2.5,1)+.075*shade(220,2.8,.17,.18,t,2.5,2)+.085*shade(110,1.9,.16,.27,t,2.5,2.3)+.04*shade(165,2.1,.16,.49,t,2.5,3));
+   // Glass harmonics open into a long airy tail; not a gamey major-key chime.
+   const collect=make(3.6,t=>.25*shade(392,1.65,.065,0,t,3.6)+.17*shade(587.8,1.45,.14,.09,t,3.6,1)+.09*shade(791.2,1.65,.18,.22,t,3.6,2)+.045*shade(1176.6,1.95,.22,.32,t,3.6,3)+.072*shade(392,1.55,.22,.38,t,3.6,4)+.035*shade(587.8,1.6,.25,.65,t,3.6,2));
+   const recover=make(2.1,t=>.26*shade(196,2.35,.13,0,t,2.1)+.12*shade(293.7,2.3,.18,.14,t,2.1,1)+.05*shade(196,2.1,.18,.32,t,2.1,2));
+   const home=make(3.4,t=>.23*shade(130.8,1.65,.19,0,t,3.4)+.16*shade(196,1.5,.25,.16,t,3.4,1)+.065*shade(261.6,1.7,.3,.35,t,3.4,2)+.06*shade(130.8,1.65,.25,.55,t,3.4,3));
    fxSamples={taps,hit,collect,recover,home};
   }
   if(fxContext.state!=='running')fxContext.resume().catch(()=>{});
@@ -230,12 +238,12 @@ function fxPlay(sample,delay=0,volume=1,pitch=1){
  try{if(p.fx===false||!fxSamples||!fxBus||!sample)return;let source=fxContext.createBufferSource(),g=fxContext.createGain();source.buffer=sample;source.playbackRate.value=pitch;g.gain.value=volume;source.connect(g);g.connect(fxBus);source.start(fxContext.currentTime+Math.max(0,delay));source.onended=()=>{source.disconnect();g.disconnect()}}catch(_){}
 }
 function haptic(pattern){try{if(p.fx!==false&&typeof navigator.vibrate==='function')navigator.vibrate(pattern)}catch(_){}}
-function clack(delay,strength=1){if(fxSamples)fxPlay(pick(fxSamples.taps),delay,.16*strength,.87+Math.random()*.27)}
+function clack(delay,strength=1){if(fxSamples)fxPlay(pick(fxSamples.taps),delay,.075*strength,.89+Math.random()*.24)}
 function rollSound(delay,duration){const d=delay/1000,t=duration/1000;clack(d+t*.27,1);clack(d+t*.58,.63);clack(d+t*.82,.36)}
-function collisionSound(kind,count){prepareFX();if(kind==='cache'){if(fxSamples)fxPlay(fxSamples.collect,.13,.52);haptic([0,105,10,60,7]);return}if(fxSamples)for(let i=0;i<Math.min(4,count);i++)fxPlay(fxSamples.hit,.11+i*.068,.29/(1+i*.26),.95+Math.random()*.12);haptic([0,105,18])}
+function collisionSound(kind,count){prepareFX();if(kind==='cache'){if(fxSamples)fxPlay(fxSamples.collect,.13,.57);haptic([0,105,10,60,7]);return}if(fxSamples)fxPlay(fxSamples.hit,.11,.54+Math.min(3,count-1)*.05,kind==='rift'?.78:.98+Math.random()*.04);haptic([0,105,18])}
 function recoverySound(){prepareFX();if(fxSamples)fxPlay(fxSamples.recover,0,.46);haptic([8,54,6])}
 function updateFX(){const b=$('fxBtn');b.setAttribute('aria-pressed',String(p.fx!==false));b.title=p.fx===false?'Enable effects':'Mute effects and haptics'}
-function toggleFX(){p.fx=p.fx===false;save();updateFX();if(p.fx){prepareFX();if(fxSamples)fxPlay(fxSamples.taps[0],0,.12)}else{try{if(fxBus)fxBus.gain.value=0;if(typeof navigator.vibrate==='function')navigator.vibrate(0)}catch(_){}}if(p.fx&&fxBus)fxBus.gain.value=.56}
+function toggleFX(){p.fx=p.fx===false;save();updateFX();if(p.fx){prepareFX();if(fxSamples)fxPlay(fxSamples.taps[0],0,.18)}else{try{if(fxBus)fxBus.gain.value=0;if(typeof navigator.vibrate==='function')navigator.vibrate(0)}catch(_){}}if(p.fx&&fxBus)fxBus.gain.value=.56}
 async function impactDice(heroes,enemies,kind){
  collisionSound(kind,enemies.length);if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  busy=true;
