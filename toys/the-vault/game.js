@@ -143,7 +143,7 @@ function deckBar(mat){return '<div class="face-map" aria-label="'+Object.entries
 function partyDie(d,i,camp){let mat=mats[d.material],role=camp?{name:mat.name,c:mat.c,path:'M16 4 27 10v12l-11 6-11-6V10Z M16 4v24M5 10l11 6 11-6'}:roles[d.role];let b=document.createElement('button');b.className='die tier'+mat.tier+(selected.has(i)?' chosen':'')+(d.spent?' spent':'');if(d.spent&&restoreTarget!==null)b.classList.add('recover');style(b,role,mat);placeDie(b,i,camp,false,d);b.append(cubeEl(role,role.path,mat,null,null,1+i));let name=document.createElement('span');name.className='name';name.textContent=camp?'D'+mat.sides:role.name;b.append(name);if(camp){let s=document.createElement('span');s.className='material-name';s.textContent=mat.name;b.append(s)}
 b.setAttribute('aria-label',camp?'Patch slot '+(i+1)+', '+mat.name+' die':role.name+' module '+(i+1)+(d.spent?', exhausted':''));if(!camp)b.setAttribute('aria-pressed',String(selected.has(i)));
 b.disabled=busy||(!camp&&d.spent&&restoreTarget===null&&!canRecallSelected());
-if(camp&&canUpgrade(i)){const marker=document.createElement('span');marker.className='upgrade-mark';marker.setAttribute('aria-hidden','true');marker.textContent='↑';b.append(marker);b.setAttribute('aria-label',b.getAttribute('aria-label')+', upgrade available')}
+if(camp&&canUpgrade(i)){b.classList.add('upgrade-ready');b.setAttribute('aria-label',b.getAttribute('aria-label')+', upgrade available')}
 if(!camp)addAura(b,d.spent&&(restoreTarget!==null||canRecallSelected())?roles.echo.c:helpfulColour(d,i));b.onclick=()=>camp?showForge(i):partyTap(i);return b}
 function canRecallSelected(){return !!p.run&&selectedParty().length===1&&p.run.party[selectedParty()[0]].role==='echo'||!!p.run&&selectedParty().length===1&&p.run.party[selectedParty()[0]].role==='wait'}
 function dungeonDie(d,i){let role=threats[d.kind],b=document.createElement('button');b.className='die dungeon'+(d.resolved?' resolved':'')+(d.kind==='omen'?' omen':'');style(b,role,null);placeDie(b,i,false,true,d);b.append(cubeEl(role,role.path,null,null,null,20+i+(p.run?.depth||1)*7));let name=document.createElement('span');name.className='name';name.textContent=role.name;b.append(name);let small=document.createElement('span');small.className='material-name';small.textContent=d.kind==='omen'?'to loop':d.resolved?'resolved':role.desc;b.append(small);b.disabled=busy||d.resolved;
@@ -210,7 +210,7 @@ function usePlaybackSession(){try{if(typeof navigator!=='undefined'&&navigator.a
 const roomEffects=['roll-small','roll-large','clear','relic','recall'];
 const effectNames=[...roomEffects,'return','tap',...roomEffects.flatMap(name=>[name+'-stone',name+'-cavern'])],effectPool={};
 function effectVariant(name){if(!p.run||!roomEffects.includes(name))return name;const tone=Number(atmosphereTone(p.run.depth));return name+([1,5,7].includes(tone)?'-stone':'-cavern')}
-function makeEffect(name){let a=new Audio('fx/'+name+'.mp3?v='+(name.endsWith('-stone')||name.endsWith('-cavern')?22:16));a.preload='auto';a.playsInline=true;a.volume=1;if(a.dataset)a.dataset.effect=name;a.hidden=true;document.body?.append?.(a);return a}
+function makeEffect(name){let a=new Audio('fx/'+name+'.mp3?v='+(name.startsWith('roll-')&&(name.endsWith('-stone')||name.endsWith('-cavern'))?23:name.endsWith('-stone')||name.endsWith('-cavern')?22:16));a.preload='auto';a.playsInline=true;a.volume=1;if(a.dataset)a.dataset.effect=name;a.hidden=true;document.body?.append?.(a);return a}
 function preloadEffects(){if(typeof Audio==='undefined')return;for(const name of effectNames)if(!effectPool[name])effectPool[name]=[makeEffect(name)]}
 function playEffect(name,fallback){
  if(p.fx===false)return;name=effectVariant(name);
@@ -329,11 +329,24 @@ function rollSolid(el,face,pool,i){
  }
  return duration+delay;
 }
+const chamberPause=1600;
 async function animateDice(includeParty){
- playEffect(includeParty?'roll-large':'roll-small',()=>rollSound(0,1100));haptic([0,210,9,180,7,170,5]);busy=true;render();let dungeon=[...$('dungeonDice').children],party=[...$('partyDice').children],pool=Object.values(threats).filter(x=>x.name!=='Feedback omen');
- let time=0;dungeon.forEach((el,i)=>time=Math.max(time,rollSolid(el,threats[p.run.dungeon[i].kind],pool,i)));
- if(includeParty)party.forEach((el,i)=>{let d=p.run.party[i];time=Math.max(time,rollSolid(el,roles[d.role],mats[d.material].deck.map(k=>roles[k]),i))});
- try{await new Promise(r=>setTimeout(r,time+55))}finally{busy=false;render()}
+ // Start the audio from the actual user gesture (important on iOS). The four
+ // room roll clips have an identical silent lead-in, so sound lands with the dice.
+ const game=$('game');busy=true;
+ game.classList.add('chamber-arriving');
+ if(includeParty)game.classList.add('first-arrival');
+ render();
+ playEffect(includeParty?'roll-large':'roll-small',()=>rollSound(chamberPause,1100));
+ try{
+  await new Promise(r=>setTimeout(r,chamberPause));
+  game.classList.remove('chamber-arriving','first-arrival');
+  haptic([0,210,9,180,7,170,5]);
+  let dungeon=[...$('dungeonDice').children],party=[...$('partyDice').children],pool=Object.values(threats).filter(x=>x.name!=='Feedback omen');
+  let time=0;dungeon.forEach((el,i)=>time=Math.max(time,rollSolid(el,threats[p.run.dungeon[i].kind],pool,i)));
+  if(includeParty)party.forEach((el,i)=>{let d=p.run.party[i];time=Math.max(time,rollSolid(el,roles[d.role],mats[d.material].deck.map(k=>roles[k]),i))});
+  await new Promise(r=>setTimeout(r,time+55))
+ }finally{game.classList.remove('chamber-arriving','first-arrival');busy=false;render()}
 }
 async function descend(){if(!entered||busy||p.run)return;p.run=newRun();withdrawArmed=false;p.last='';selected.clear();restoreTarget=null;focusedThreat=null;awardFloor();save();await animateDice(true)}
 async function deeper(){let r=p.run;if(!r||!ready()||busy||!available())return;withdrawArmed=false;r.depth++;r.dungeon=rollDungeon(r);r.bonus=false;r.log='';if(r.depth>=5&&!p.holoUnlocked&&p.best<5){p.holoUnlocked=true;p.holoNotice=true;discover(r,'Holographic dice');r.log='Holographic set unlocked.'}selected.clear();restoreTarget=null;focusedThreat=null;awardFloor();save();await animateDice(false)}

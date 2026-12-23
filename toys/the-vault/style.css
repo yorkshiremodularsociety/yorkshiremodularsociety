@@ -354,3 +354,14 @@ body:has(#dungeon:not([hidden])) .die .name{text-shadow:0 1px 5px #000,0 0 8px #
 @keyframes wallLight{0%{transform:translate3d(-6%,3%,0) scale(1.02);opacity:.16}50%{opacity:.32}100%{transform:translate3d(7%,-8%,0) scale(1.09);opacity:.22}}
 @keyframes wallLightFar{0%{transform:translate3d(5%,-5%,0) scale(1.03);opacity:.12}50%{opacity:.2}100%{transform:translate3d(-5%,5%,0) scale(1.06);opacity:.13}}
 @media(prefers-reduced-motion:reduce){#vaultAtmosphere .vault-fog{animation:none;opacity:.2}.wall-material{transition:none}}
+
+/* Pause on the changed wall before the next dice enter. Keep the layout fixed,
+   hide only the incoming dice; existing modules stay on the table. */
+.game.chamber-arriving #dungeonDice,.game.chamber-arriving.first-arrival #partyDice{visibility:hidden;pointer-events:none}
+
+/* Upgrade availability is an ambient reflection, not an arrow or badge. */
+#partyDice .upgrade-ready .cube .die-form{animation:rackUpgradeBreath 4.8s ease-in-out infinite}
+#partyDice .upgrade-ready:nth-child(2n) .cube .die-form{animation-delay:-1.4s}
+#partyDice .upgrade-ready:nth-child(3n) .cube .die-form{animation-delay:-2.6s}
+@keyframes rackUpgradeBreath{0%,100%{filter:drop-shadow(1px 3px 1px #000b) drop-shadow(3px 6px 4px #0005) drop-shadow(0 0 1px #bfebc52c)}50%{filter:drop-shadow(1px 3px 1px #000b) drop-shadow(3px 6px 4px #0005) drop-shadow(0 0 5px #b8eac58c)}}
+@media(prefers-reduced-motion:reduce){#partyDice .upgrade-ready .cube .die-form{animation:none;filter:drop-shadow(0 0 4px #b8eac55c)}}
