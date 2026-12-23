@@ -394,29 +394,29 @@ const rackPlaylist=['0369','0312'];p.track=Math.max(0,Math.floor(Number(p.track)
 const rackTrackUrl=()=>'/audio/'+rackPlaylist[p.track]+'.mp3';
 const scoreTracks=[
  {name:rackPlaylist[p.track],el:$('rackScore'),src:'https://yorkshiremodularsociety.com'+rackTrackUrl()},
- {name:'',el:$('vaultScore'),src:'ambience/rain.mp3?v=20'},
- {name:'',el:$('beckScore'),src:'ambience/beck.mp3?v=20'}
+ {name:'',el:$('vaultScore'),src:'ambience/room-air.mp3?v=21'},
+ {name:'',el:$('beckScore'),src:'ambience/room-body.mp3?v=21'}
 ];
 scoreTracks[0].el.src=scoreTracks[0].src;scoreTracks[0].el.volume=0;scoreTracks[0].el.loop=true;
 // Never seek or modify the rate of a streaming media element during a depth transition.
-// On iOS this can interrupt the entire playback session. The two short field loops
+// On iOS this can interrupt the entire playback session. The two steady room-tone loops
 // live in the shared AudioContext, and continue uninterrupted across every floor.
 const silence=()=>scoreTracks.map(()=>0);
-// Each depth has its own field-recording mix, spectral distance and pitch.
-// 0 is the Rack: the ONLY musical track. All the other scenes use rain and beck.
-const fieldVolume=.43; // -7.3 dB; field recordings should sit behind the dice.
+// Each depth has its own acoustic character, spectral distance and room pressure.
+// 0 is the Rack: the ONLY musical track. All other scenes use unpitched air and room pressure, never weather or music.
+const fieldVolume=.42; // a barely-present acoustic floor, well below dice and actions.
 const fieldProfiles=[
  {gains:[.5,0,0]},
- {gains:[0,.66,.12],lp:[1800,950],hp:[65,65],rate:[1,1]},
- {gains:[0,.43,.11],lp:[6200,2200],hp:[250,140],rate:[.96,.94]},
- {gains:[0,.28,.48],lp:[1900,2600],hp:[120,60],rate:[.92,.90]},
- {gains:[0,.08,.78],lp:[3400,6500],hp:[65,60],rate:[.88,.85]},
- {gains:[0,.62,.035],lp:[570,400],hp:[55,45],rate:[.82,.80]},
- {gains:[0,.41,.59],lp:[3500,1900],hp:[100,55],rate:[.78,.76]},
- {gains:[0,.38,.49],lp:[1150,680],hp:[45,40],rate:[.72,.69]},
- {gains:[0,.75,.08],lp:[6000,2200],hp:[530,220],rate:[.66,.64]},
- {gains:[0,.24,.66],lp:[5200,7000],hp:[220,510],rate:[.61,.59]},
- {gains:[0,.13,.74],lp:[450,920],hp:[35,40],rate:[.54,.52]}
+ {gains:[0,.72,.18],lp:[1450,690],hp:[180,65],rate:[1,1]},
+ {gains:[0,.58,.34],lp:[2800,860],hp:[250,70],rate:[.96,.94]},
+ {gains:[0,.33,.62],lp:[1250,500],hp:[110,48],rate:[.92,.90]},
+ {gains:[0,.59,.25],lp:[2600,730],hp:[190,58],rate:[.88,.85]},
+ {gains:[0,.25,.54],lp:[540,320],hp:[95,45],rate:[.82,.80]},
+ {gains:[0,.36,.72],lp:[1350,680],hp:[105,48],rate:[.78,.76]},
+ {gains:[0,.28,.62],lp:[870,410],hp:[75,42],rate:[.72,.69]},
+ {gains:[0,.57,.35],lp:[3000,700],hp:[290,88],rate:[.66,.64]},
+ {gains:[0,.62,.19],lp:[3900,590],hp:[450,130],rate:[.61,.59]},
+ {gains:[0,.13,.55],lp:[420,310],hp:[50,39],rate:[.54,.52]}
 ].map((profile,i)=>i?{...profile,gains:[0,profile.gains[1]*fieldVolume,profile.gains[2]*fieldVolume]}:profile);
 let scoreNodes=null,scoreReady=false,scoreWanted=-1,scoreActive=-1,scoreEpoch=0,scoreTimer=null,scoreRAF=null;
 let fieldLoading=null,fieldSources=null,rackAdvancePending=false;
@@ -446,7 +446,7 @@ function prepareScore(){
   scoreReady=true;loadFields();
  }catch(e){console.warn('Score preparation',e)}
 }
-// A second short, sample-domain seam after decoding protects against MP3
+// A short, sample-domain seam after decoding protects against MP3
 // encoder padding on Safari. The boundary is continuous at the source frame itself.
 function smoothFieldBuffer(ctx,buffer){
  if(!Number.isFinite(buffer.length)||!buffer.numberOfChannels||!ctx.createBuffer)return buffer;
