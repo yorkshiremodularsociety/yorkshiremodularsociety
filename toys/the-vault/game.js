@@ -61,7 +61,7 @@ const thresholds=[0,18,45,85,140,210,300];
 function levelAt(xp){let l=1;while(l<100&&xp>=threshold(l+1))l++;return l}
 function threshold(l){if(l<=thresholds.length)return thresholds[l-1]||0;let k=l-7;return 300+100*k+15*k*(k-1)}
 const level=()=>levelAt(p.xp);
-const fresh=()=>({bank:0,best:0,loadout:Array(N).fill('quartz'),owned:Array.from({length:N},()=>['quartz']),xp:0,runs:0,cleared:0,route:'outer',run:null,last:'',track:0,set:'metallic',dragons:0});
+const fresh=()=>({bank:0,best:0,loadout:Array(N).fill('quartz'),owned:Array.from({length:N},()=>['quartz']),xp:0,runs:0,cleared:0,fx:true,route:'outer',run:null,last:'',track:0,set:'metallic',dragons:0});
 let p=fresh(),selected=new Set(),restoreTarget=null,busy=false,entered=false,forgeIndex=0,musicOn=false;
 function load(){try{const raw=localStorage.getItem('yms-vault-party-v1');let d=JSON.parse(raw);if(d&&d.loadout?.length===N&&d.loadout.every(t=>mats[t])&&Number.isFinite(d.bank)){p={...fresh(),...d};if(!Number.isFinite(d.xp))p.xp=Math.max(0,Math.min(160,(d.best||0)*6+(d.dragons||0)*12));return}
 const old=JSON.parse(localStorage.getItem('yms-vault-depth-v1'));if(old&&Array.isArray(old.loadout)){p.bank=Math.max(0,Number(old.bank)||0)+(old.run?.phase==='cleared'?Math.max(0,Number(old.run.found)||0):0);p.best=Math.max(0,Number(old.best)||0);p.track=Number(old.track)||0;p.loadout=Array.from({length:N},(_,i)=>mats[old.loadout[i]]?old.loadout[i]:'quartz');p.xp=p.best*6;}}catch(_){}}
@@ -155,7 +155,7 @@ function animate(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classLi
 function partyTap(i){let r=p.run,d=r?.party[i];if(!r||busy||!d)return;
 if(d.spent&&(restoreTarget!==null||canRecallSelected())){
  if(restoreTarget!==null){r.dungeon[restoreTarget].resolved=true;r.log='Module restored';restoreTarget=null;}else{let e=selectedParty()[0],double=r.party[e].role==='wait';let second=double?r.party.findIndex((x,j)=>x.spent&&j!==i&&j!==e):-1;r.party[e].spent=true;if(second>=0)r.party[second]=rollParty(r.party[second].material);r.log=second>=0?'Two modules recalled':'Module recalled';}
- r.party[i]=rollParty(d.material);selected.clear();save();render();return;}
+ r.party[i]=rollParty(d.material);recoverySound();selected.clear();save();render();return;}
 if(d.spent)return;restoreTarget=null;if(selected.has(i))selected.delete(i);else{if(selected.size>=3)selected.delete([...selected][0]);selected.add(i)}render()}
 async function dungeonTap(i){let r=p.run,d=r?.dungeon[i];if(!r||busy||!d||d.resolved)return;if(d.kind==='rift'&&normalThreats()){r.log='Clear the creatures first';renderActions();return}if(!isThreat(d)&&!ready()){r.log='Creatures first';renderActions();return}
 if(d.kind==='spring'){if(!spentCount()){r.log='No spent modules';renderActions();return}selected.clear();restoreTarget=i;render();return}
@@ -164,8 +164,44 @@ let sweep=cost.length===1&&canSweep(r.party[cost[0]].role,d.kind);
 let cleared=sweep?r.dungeon.filter(x=>x.kind===d.kind&&!x.resolved):[d];await impactDice(cost,cleared.map(x=>r.dungeon.indexOf(x)),d.kind);cost.forEach(j=>r.party[j].spent=true);cleared.forEach(x=>x.resolved=true);selected.clear();restoreTarget=null;
 let points=(d.kind==='cache'?3:d.kind==='rift'?5:1)*cleared.length;r.found+=points;if(d.kind==='rift'){p.dragons=(p.dragons||0)+1;r.feedback=(r.feedback||0)+1;r.log='Feedback broken · +'+points+' echoes'+(p.dragons===1?' · Neon set unlocked':'');}else r.log='+'+points+' '+(points===1?'echo':'echoes')+(cleared.length>1?' · '+cleared.length+' cleared':d.kind==='cache'?' · relic opened':'');awardFloor();save();render()
 }
+// Small procedural percussion and resonances, with independent mute.
+// No sound files or external libraries: everything is generated in the browser.
+let fxContext=null,fxBus=null,fxSamples=null;
+function prepareFX(){
+ if(p.fx===false)return;
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  if(!fxContext){
+   fxContext=new AC();fxBus=fxContext.createGain();fxBus.gain.value=.56;fxBus.connect(fxContext.destination);
+   const rate=fxContext.sampleRate;
+   function make(len,fn){let b=fxContext.createBuffer(1,Math.ceil(rate*len),rate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=fn(i/rate,i);return b}
+   const taps=Array.from({length:8},(_,i)=>{
+    let r=rngFor(200+i*7),prev=0,f=160+r()*150,g=560+r()*600;
+    return make(.15,(t)=>{let n=r()*2-1;prev=.37*prev+.63*n;let attack=Math.min(1,t/.0008),wood=(Math.sin(2*Math.PI*f*t)*.22+Math.sin(2*Math.PI*g*t)*.15)*Math.exp(-t*66);let scratch=(n-prev)*.38*Math.exp(-t*155);return attack*(wood+scratch+prev*.15*Math.exp(-t*75))})
+   });
+   let rs=rngFor(719),last=0;
+   const hit=make(.23,t=>{let n=rs()*2-1;last=.47*last+.53*n;let a=Math.min(1,t/.001);return a*(last*.42*Math.exp(-t*46)+(Math.sin(2*Math.PI*123*t)*.38+Math.sin(2*Math.PI*286*t)*.13)*Math.exp(-t*29))});
+   function tone(freq,decay,offset,t){let q=t-offset;if(q<0)return 0;return Math.min(1,q/.012)*(Math.sin(2*Math.PI*freq*q)*.7+Math.sin(2*Math.PI*freq*2.01*q)*.14*Math.exp(-q*9))*Math.exp(-q*decay)}
+   const collect=make(1.25,t=>.31*tone(261.63,5.1,0,t)+.21*tone(392,4.5,.075,t)+.13*tone(523.25,4.4,.14,t));
+   const recover=make(.96,t=>.28*tone(196,4.5,0,t)+.17*tone(293.66,5.6,.056,t));
+   const home=make(1.4,t=>.24*tone(130.81,3.9,0,t)+.17*tone(196,3.7,.14,t)+.13*tone(261.63,3.9,.25,t));
+   fxSamples={taps,hit,collect,recover,home};
+  }
+  if(fxContext.state!=='running')fxContext.resume().catch(()=>{});
+ }catch(_){fxContext=null;fxSamples=null}
+}
+function fxPlay(sample,delay=0,volume=1,pitch=1){
+ try{if(p.fx===false||!fxSamples||!fxBus||!sample)return;let source=fxContext.createBufferSource(),g=fxContext.createGain();source.buffer=sample;source.playbackRate.value=pitch;g.gain.value=volume;source.connect(g);g.connect(fxBus);source.start(fxContext.currentTime+Math.max(0,delay));source.onended=()=>{source.disconnect();g.disconnect()}}catch(_){}
+}
+function haptic(pattern){try{if(p.fx!==false&&typeof navigator.vibrate==='function')navigator.vibrate(pattern)}catch(_){}}
+function clack(delay,strength=1){if(fxSamples)fxPlay(pick(fxSamples.taps),delay,.16*strength,.87+Math.random()*.27)}
+function rollSound(delay,duration){const d=delay/1000,t=duration/1000;clack(d+t*.27,1);clack(d+t*.58,.63);clack(d+t*.82,.36)}
+function collisionSound(kind,count){prepareFX();if(kind==='cache'){if(fxSamples)fxPlay(fxSamples.collect,.13,.52);haptic([0,105,10,60,7]);return}if(fxSamples)for(let i=0;i<Math.min(4,count);i++)fxPlay(fxSamples.hit,.11+i*.068,.29/(1+i*.26),.95+Math.random()*.12);haptic([0,105,18])}
+function recoverySound(){prepareFX();if(fxSamples)fxPlay(fxSamples.recover,0,.46);haptic([8,54,6])}
+function updateFX(){const b=$('fxBtn');b.setAttribute('aria-pressed',String(p.fx!==false));b.title=p.fx===false?'Enable effects':'Mute effects and haptics'}
+function toggleFX(){p.fx=p.fx===false;save();updateFX();if(p.fx){prepareFX();if(fxSamples)fxPlay(fxSamples.taps[0],0,.12)}else{try{if(fxBus)fxBus.gain.value=0;if(typeof navigator.vibrate==='function')navigator.vibrate(0)}catch(_){}}if(p.fx&&fxBus)fxBus.gain.value=.56}
 async function impactDice(heroes,enemies,kind){
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ collisionSound(kind,enemies.length);if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  busy=true;
  const party=[...$('partyDice').children],dungeon=[...$('dungeonDice').children];
  // Lock taps without replacing the nodes that are still in motion.
@@ -180,8 +216,8 @@ async function impactDice(heroes,enemies,kind){
 }
 function rollSolid(el,face,pool,i){
  const box=el.querySelector('.cube'), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- if(reduced)return 0;
- const delay=Math.round(Math.random()*105+i*13), duration=Math.round(870+Math.random()*270);
+ if(reduced){clack(0,.52);return 0;}
+ const delay=Math.round(Math.random()*105+i*13), duration=Math.round(870+Math.random()*270);rollSound(delay,duration);
  const dir=Math.random()<.5?-1:1, dx=(30+Math.random()*32)*dir, dy=35+Math.random()*35, rest=parseFloat(el.style.getPropertyValue('--rest'))||0;
  const vx=parseFloat(el.style.getPropertyValue('--drift-x'))||0,vy=parseFloat(el.style.getPropertyValue('--drift-y'))||0;
  const rx=(Math.random()<.5?-1:1),ry=(Math.random()<.5?-1:1), z=dir*(180+Math.random()*110);
@@ -216,7 +252,7 @@ function rollSolid(el,face,pool,i){
  return duration+delay;
 }
 async function animateDice(includeParty){
- busy=true;render();let dungeon=[...$('dungeonDice').children],party=[...$('partyDice').children],pool=Object.values(threats).filter(x=>x.name!=='Feedback omen');
+ prepareFX();haptic([0,210,9,180,7,170,5]);busy=true;render();let dungeon=[...$('dungeonDice').children],party=[...$('partyDice').children],pool=Object.values(threats).filter(x=>x.name!=='Feedback omen');
  let time=0;dungeon.forEach((el,i)=>time=Math.max(time,rollSolid(el,threats[p.run.dungeon[i].kind],pool,i)));
  if(includeParty)party.forEach((el,i)=>{let d=p.run.party[i];time=Math.max(time,rollSolid(el,roles[d.role],mats[d.material].deck.map(k=>roles[k]),i))});
  try{await new Promise(r=>setTimeout(r,time+55))}finally{busy=false;render()}
@@ -224,7 +260,7 @@ async function animateDice(includeParty){
 async function descend(){if(!entered||busy||p.run)return;p.run=newRun();p.last='';selected.clear();restoreTarget=null;awardFloor();save();await animateDice(true)}
 async function deeper(){let r=p.run;if(!r||!ready()||busy||!available())return;r.depth++;r.dungeon=rollDungeon(r);r.bonus=false;r.log='';if(r.depth>=5&&!p.holoUnlocked&&p.best<5){p.holoUnlocked=true;p.holoNotice=true;r.log='Holographic set unlocked.'}selected.clear();restoreTarget=null;awardFloor();save();await animateDice(false)}
 function runXP(r,safe){return Math.max(0,(r.floors||0)*6+(r.feedback||0)*10+(safe?6+Math.floor(r.found*1.5):0))}
-function returnCamp(){let r=p.run;if(!r||busy)return;let safe=ready();if(!safe&&r.found>0&&!confirm('Leave '+r.found+' echoes behind?'))return;let gained=safe?r.found:0,earned=runXP(r,safe),before=level();p.bank+=gained;p.xp+=earned;p.runs++;p.cleared+=r.floors||0;p.last=[gained?'+'+gained+' echoes':'',earned?'+'+earned+' XP':'',level()>before?['Level '+level(),...milestones.filter(m=>m.level>before&&m.level<=level()).map(m=>m.name)].join(' · '):''].filter(Boolean).join(' · ');p.run=null;selected.clear();restoreTarget=null;save();render();animate($('scene'),'arrive')}
+function returnCamp(){let r=p.run;if(!r||busy)return;let safe=ready();if(!safe&&r.found>0&&!confirm('Leave '+r.found+' echoes behind?'))return;let gained=safe?r.found:0,earned=runXP(r,safe),before=level();p.bank+=gained;p.xp+=earned;p.runs++;p.cleared+=r.floors||0;p.last=[gained?'+'+gained+' echoes':'',earned?'+'+earned+' XP':'',level()>before?['Level '+level(),...milestones.filter(m=>m.level>before&&m.level<=level()).map(m=>m.name)].join(' · '):''].filter(Boolean).join(' · ');p.run=null;selected.clear();restoreTarget=null;save();if(earned||gained){prepareFX();if(fxSamples)fxPlay(fxSamples.home,0,.5);haptic([9,65,7])}render();animate($('scene'),'arrive')}
 function showForge(i){if(p.run||busy)return;forgeIndex=i;let cur=p.loadout[i];$('forgeIndex').textContent=i+1;$('forgeTitle').textContent=mats[cur].name+' · D'+mats[cur].sides;let host=$('materials');host.replaceChildren();
 Object.entries(mats).forEach(([key,m])=>{let b=document.createElement('button'),owned=p.owned[i].includes(key),locked=level()<(m.level||1)&&!owned,price=owned?0:m.cost;b.className='material';b.style.setProperty('--colour',m.c);b.disabled=cur===key||locked||p.bank<price;b.innerHTML='<span class="gem">D'+m.sides+'</span><span class="words"><strong>'+m.name+' · D'+m.sides+'</strong><small>'+m.desc+'</small></span><span class="price">'+(cur===key?'CURRENT':locked?'LV '+m.level:owned?'OWNED':price+' ◇')+'</span>';b.onclick=()=>{if(p.run||p.bank<price||p.loadout[i]===key||locked)return;p.bank-=price;if(!owned)p.owned[i].push(key);p.loadout[i]=key;p.last=m.name+' patched.';save();$('forge').close();render()};host.append(b)});$('forge').showModal()}
 function updateProgress(){
@@ -242,9 +278,9 @@ function showProgress(){
 function unlocked(k){return k==='copper'?level()>=6:k==='onyx'?level()>=7:k==='holo'?(p.best>=5||!!p.holoUnlocked):k==='neon'?(p.dragons||0)>0:true}
 function showSets(){if(p.run||busy)return;renderSets();$('sets').showModal()}
 function renderSets(){const host=$('setChoices');host.replaceChildren();for(const [key,skin] of Object.entries(sets)){let b=document.createElement('button');b.className='set-option'+(p.set===key?' selected':'');b.disabled=!unlocked(key);b.style.setProperty('--glyph','#c9ddd7');b.append(cubeEl(roles.blade,roles.blade.path,mats.quartz,key,null,10+Object.keys(sets).indexOf(key)));let strong=document.createElement('strong');strong.textContent=skin.name;b.append(strong);let sm=document.createElement('small');sm.textContent=p.set===key?'SELECTED':unlocked(key)?'':skin.label;b.append(sm);b.onclick=()=>{if(!unlocked(key))return;p.set=key;save();renderSets();render()};host.append(b)}}
-$('progressBtn').onclick=showProgress;$('progressClose').onclick=()=>$('progress').close();$('setsBtn').onclick=showSets;$('setsClose').onclick=()=>$('sets').close();
+$('fxBtn').onclick=toggleFX;updateFX();$('progressBtn').onclick=showProgress;$('progressClose').onclick=()=>$('progress').close();$('setsBtn').onclick=showSets;$('setsClose').onclick=()=>$('sets').close();
 const ruleTexts={blade:'Hush',ward:'Noise',rune:'Drone',lantern:'Any one creature',key:'Relics',echo:'Recall one module',res:'Hush or Drone',vca:'Noise or Drone',wait:'Recall two modules'};
 $('rulesIcons').replaceChildren(...Object.entries(roles).map(([k,r])=>{let item=document.createElement('div');item.className='rule';item.style.setProperty('--colour',r.c);item.innerHTML=glyph(r.path)+'<span><b>'+r.name+'</b> · '+ruleTexts[k]+'</span>';return item}));
 const playlist=[{name:'0369',src:'https://yorkshiremodularsociety.com/audio/0369.mp3'},{name:'0312',src:'https://yorkshiremodularsociety.com/audio/0312.mp3'}], audio=$('soundtrack');audio.volume=.5;let track=Math.abs(Number(p.track)||0)%playlist.length;audio.src=playlist[track].src;
 function updateMusic(){$('track').textContent=playlist[track].name;$('music').setAttribute('aria-pressed',String(musicOn))}async function playMusic(){try{await audio.play();musicOn=true}catch(_){musicOn=false}updateMusic()}function switchTrack(auto=false){track=(track+1)%playlist.length;p.track=track;let play=musicOn||auto;audio.src=playlist[track].src;save();updateMusic();if(play)playMusic()}
-audio.addEventListener('ended',()=>switchTrack(true));$('music').onclick=()=>{if(musicOn){audio.pause();musicOn=false;updateMusic()}else playMusic()};$('nextTrack').onclick=()=>switchTrack();$('enter').onclick=()=>{entered=true;$('title').hidden=true;render();playMusic()};$('returnHome').onclick=()=>{if(busy)return;$('title').hidden=false;$('enter').textContent='CONTINUE';};$('rulesBtn').onclick=()=>$('rules').showModal();$('rulesClose').onclick=()=>$('rules').close();$('forgeClose').onclick=()=>$('forge').close();$('primary').onclick=()=>p.run?deeper():descend();$('secondary').onclick=returnCamp;if(p.run||p.bank>0)$('enter').textContent='CONTINUE';updateMusic();render()
+audio.addEventListener('ended',()=>switchTrack(true));$('music').onclick=()=>{if(musicOn){audio.pause();musicOn=false;updateMusic()}else playMusic()};$('nextTrack').onclick=()=>switchTrack();$('enter').onclick=()=>{prepareFX();entered=true;$('title').hidden=true;render();playMusic()};$('returnHome').onclick=()=>{if(busy)return;$('title').hidden=false;$('enter').textContent='CONTINUE';};$('rulesBtn').onclick=()=>$('rules').showModal();$('rulesClose').onclick=()=>$('rules').close();$('forgeClose').onclick=()=>$('forge').close();$('primary').onclick=()=>p.run?deeper():descend();$('secondary').onclick=returnCamp;if(p.run||p.bank>0)$('enter').textContent='CONTINUE';updateMusic();render()

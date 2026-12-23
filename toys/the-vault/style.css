@@ -147,3 +147,7 @@ body:has(#dungeon:not([hidden])) .scene::before{content:"";position:absolute;ins
 @media(max-height:740px) and (max-width:539px){.safe .hearth{width:130px;height:70px}.safe .scene-caption h1{font-size:24px}}
 .die.dungeon.omen .name{text-decoration:none;color:#b4a08c;opacity:.64}
 .die.dungeon.omen .cube{opacity:.38;filter:grayscale(.4);transform:translate(var(--drift-x,0px),var(--drift-y,0px)) rotate(var(--rest,0deg)) scale(.9)}
+
+.music #fxBtn{font-size:11px;letter-spacing:.05px;padding:5px 4px;min-width:28px;color:#a29d94}
+.music #fxBtn[aria-pressed=true]{color:#dad3c4}
+.music #fxBtn[aria-pressed=false]{opacity:.5;text-decoration:line-through}
