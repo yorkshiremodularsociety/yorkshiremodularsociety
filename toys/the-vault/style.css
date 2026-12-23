@@ -227,10 +227,16 @@ body:has(#dungeon:not([hidden])) .dungeon-title{color:#d0c9c7;text-shadow:0 1px 
    a monolithic passage, and an alien vault. */
 .temple{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:.86}
 .temple-art{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 4.4s ease;overflow:hidden;filter:contrast(1.10)}
-#vaultAtmosphere:is([data-tone="1"],[data-tone="2"]) .temple-0,
-#vaultAtmosphere:is([data-tone="3"],[data-tone="4"]) .temple-1,
-#vaultAtmosphere:is([data-tone="5"],[data-tone="6"]) .temple-2,
-#vaultAtmosphere:is([data-tone="7"],[data-tone="8"],[data-tone="9"],[data-tone="10"]) .temple-3{opacity:1}
+#vaultAtmosphere[data-tone="1"] .temple-0,
+#vaultAtmosphere[data-tone="2"] .temple-4,
+#vaultAtmosphere[data-tone="3"] .temple-1,
+#vaultAtmosphere[data-tone="4"] .temple-5,
+#vaultAtmosphere[data-tone="5"] .temple-2,
+#vaultAtmosphere[data-tone="6"] .temple-6,
+#vaultAtmosphere[data-tone="7"] .temple-3,
+#vaultAtmosphere[data-tone="8"] .temple-7,
+#vaultAtmosphere[data-tone="9"] .temple-8,
+#vaultAtmosphere[data-tone="10"] .temple-9{opacity:1}
 #vaultAtmosphere .fog-near{opacity:.42;mix-blend-mode:screen;animation-name:templeMist}
 @keyframes templeMist{0%{transform:translate3d(-8%,7%,0) rotate(-12deg) scale(1.04);opacity:.25}50%{opacity:.44}100%{transform:translate3d(12%,-11%,0) rotate(10deg) scale(1.18);opacity:.37}}
 .vault-distance-light{position:absolute;left:24%;top:17%;width:52%;height:47%;color:var(--near);transition:color 3.8s ease;background:radial-gradient(ellipse at 50% 49%,currentColor 0%,transparent 68%);opacity:.5;animation:distanceBreath 21s ease-in-out infinite alternate}
@@ -285,3 +291,23 @@ body:has(#dungeon:not([hidden])) .die .name{text-shadow:0 1px 5px #000,0 0 8px #
 .music #fxBtn[aria-pressed="false"]{text-decoration:line-through;opacity:.47}
 .mast .brand{visibility:hidden}
 .title .primary{margin-top:22px}
+
+/* Physically rendered materials: true polyhedra and bevels, lit like objects on a table.
+   The engraved face remains live so the same die can display every gameplay symbol. */
+.die .cube .die-form,.set-option .cube .die-form{background-image:url(dice-atlas.webp?v=17);background-size:500% 900%;background-repeat:no-repeat;filter:drop-shadow(2px 6px 3px #0009) drop-shadow(4px 9px 7px #0005)}
+.die .cube .glyph,.set-option .cube .glyph{left:var(--face-left);top:var(--face-top);width:var(--face-size);height:var(--face-size);transform:none;color:var(--ink);filter:drop-shadow(0 -.45px .18px #000b) drop-shadow(.3px .55px .24px #fffa)}
+.die .cube .glyph svg,.set-option .cube .glyph svg{stroke-width:1.55}
+.die.dungeon .cube .glyph{color:var(--glyph);opacity:.85;filter:drop-shadow(0 -.45px .3px #000d) drop-shadow(.2px .5px .15px #ffffff30)}
+.die .cube[data-finish="glass"] .glyph,.die .cube[data-finish="amethyst"] .glyph{opacity:.83}
+.die .cube.neon .glyph{filter:drop-shadow(0 0 2px #73ffb7);opacity:.9}
+.die.invited:not(.spent):not(.resolved) .cube .die-form{animation:engravingBreath 3.4s ease-in-out infinite}
+.roll-face{border-color:color-mix(in srgb,var(--roll-mid) 84%,var(--roll-shine));border-radius:8%;box-shadow:inset 1px 1px 2px #eee3,inset -2px -2px 6px #0007}
+/* Linked targets identify a sweep, distinct from alternative single targets. */
+#dungeon{position:relative}
+#sweepLinks{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
+#dungeonDice{position:relative;z-index:1}
+.sweep-link{stroke-width:1.8;stroke-linecap:round;opacity:.7;filter:drop-shadow(0 0 5px currentColor);animation:sweepBreathe 2.8s ease-in-out infinite}
+.die.sweep-target .call-aura,.die.sweep-target .die-form{animation-delay:0s!important;animation-duration:2.8s!important}
+@keyframes sweepBreathe{0%,100%{opacity:.25;stroke-width:1.1}50%{opacity:.9;stroke-width:2.3}}
+@media(prefers-reduced-motion:reduce){.sweep-link{animation:none!important;opacity:.75}}
+@keyframes sweepBreathe{0%,100%{opacity:.38;stroke-width:1.5}50%{opacity:1;stroke-width:2.5}}
