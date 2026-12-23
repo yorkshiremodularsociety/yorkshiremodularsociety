@@ -253,3 +253,35 @@ body:has(#safeRoom:not([hidden])) :is(.vault-distance-light,.vault-shaft,.vault-
 .vault-shaft.shaft-two{background:radial-gradient(ellipse 12% 70% at 70% 25%,currentColor 0%,transparent 98%)}
 /* Blend the actual dark-backed logo into the title's atmosphere without altering the brand asset. */
 body:has(.title:not([hidden])) .game{mix-blend-mode:screen}
+/* A restrained invitation to upgrade an affordable slot, and a face-by-face preview. */
+.upgrade-mark{position:absolute;top:-7px;right:4px;font-size:14px;line-height:1;color:#d6d9b3;transform:translateX(var(--land-x));opacity:.65;animation:upgradeBreath 3.8s ease-in-out infinite;pointer-events:none}
+@keyframes upgradeBreath{0%,100%{opacity:.32}50%{opacity:.95}}
+.die:nth-child(even) .upgrade-mark{animation-delay:-1.8s}
+#currentFaces{margin:0 0 11px}
+.face-map{display:flex;flex-wrap:wrap;gap:2px;margin:5px 0 1px;max-width:220px}
+.face-map i{display:grid;place-items:center;background:color-mix(in srgb,var(--face-colour) 11%,transparent);border:1px solid color-mix(in srgb,var(--face-colour) 49%,transparent);color:var(--face-colour);width:15px;height:15px;border-radius:2px;flex:none}
+.face-map svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#forge .material{gap:8px;padding:10px 2px}
+#forge .material .price{font-size:10px}
+#forge .material .words small{font-size:10px}
+.title-music{position:absolute;top:max(19px,env(safe-area-inset-top));right:24px;font-size:20px;font-weight:400;color:#d8d6c9;line-height:1;min-width:35px;min-height:35px;opacity:.9}
+.title-music[aria-pressed="false"]{opacity:.45}
+@media(prefers-reduced-motion:reduce){.upgrade-mark{animation:none!important;opacity:.75}}
+/* A distinct chromatic destination on every floor, even within the same architecture. */
+#vaultAtmosphere[data-tone="1"]{--depth-base:#081d21;--near:#4c9e98;--far:#254857}
+#vaultAtmosphere[data-tone="2"]{--depth-base:#090f2a;--near:#385aaf;--far:#304079}
+#vaultAtmosphere[data-tone="3"]{--depth-base:#170e28;--near:#8556b2;--far:#543378}
+#vaultAtmosphere[data-tone="4"]{--depth-base:#290b25;--near:#b63c82;--far:#633c85}
+#vaultAtmosphere[data-tone="5"]{--depth-base:#2a180a;--near:#d98c32;--far:#a15328}
+#vaultAtmosphere[data-tone="6"]{--depth-base:#2c0b14;--near:#ba3541;--far:#973a30}
+#vaultAtmosphere[data-tone="7"]{--depth-base:#170d2c;--near:#9252b8;--far:#538f62}
+#vaultAtmosphere[data-tone="8"]{--depth-base:#0b281d;--near:#6ab16f;--far:#69429a}
+#vaultAtmosphere[data-tone="9"]{--depth-base:#29102e;--near:#bf55a8;--far:#6c84b2}
+#vaultAtmosphere[data-tone="10"]{--depth-base:#071e25;--near:#4197ac;--far:#684489}
+#vaultAtmosphere{transition:opacity 2s ease,background-color 3s ease}
+.vault-fog,.vault-distance-light,.vault-shaft{transition:color 3s ease}
+@keyframes templeMist{0%{transform:translate3d(-8%,7%,0) rotate(-12deg) scale(1.04);opacity:.31}50%{opacity:.53}100%{transform:translate3d(12%,-11%,0) rotate(10deg) scale(1.18);opacity:.42}}
+body:has(#dungeon:not([hidden])) .die .name{text-shadow:0 1px 5px #000,0 0 8px #0008}
+.music #fxBtn[aria-pressed="false"]{text-decoration:line-through;opacity:.47}
+.mast .brand{visibility:hidden}
+.title .primary{margin-top:22px}
