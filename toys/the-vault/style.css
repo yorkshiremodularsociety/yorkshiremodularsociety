@@ -424,3 +424,28 @@ body[data-rack-theme]:not([data-rack-theme="smokey"]):has(#safeRoom:not([hidden]
 body[data-rack-theme]:not([data-rack-theme="smokey"]):has(#safeRoom:not([hidden])):not(:has(#title:not([hidden]))) [data-yms-field]{filter:hue-rotate(var(--rack-shift)) saturate(1.12);opacity:.7}
 body[data-rack-theme]:not([data-rack-theme="smokey"]):has(#safeRoom:not([hidden])):not(:has(#title:not([hidden]))) .safe .hearth .orb{background:radial-gradient(ellipse,color-mix(in srgb,var(--rack-light) 45%,transparent),color-mix(in srgb,var(--rack-light) 13%,transparent) 30%,transparent 74%);box-shadow:0 0 86px 25px color-mix(in srgb,var(--rack-light) 17%,transparent)}
 @media(prefers-reduced-motion:reduce){.core-glowbug i,.core-liquid i,.cosmetic-swatch,.cosmetic-swatch i,.cosmetic-swatch i::before,.cosmetic-swatch i::after{animation:none}.residual-burst{display:none}}
+/* Rack-only die inspection. A live 3D object, no gameplay chrome. */
+.rack-tools{display:flex;align-items:center;gap:15px}
+#inspectBtn{border-bottom:1px solid #d1dfcd30;color:#bfc5bc;letter-spacing:.03em;padding:3px 0}
+#inspectBtn[hidden],#setsBtn[hidden]{display:none}
+#dieViewer{max-width:min(390px,92vw);width:min(390px,92vw);max-height:90dvh;overflow:auto;padding:16px 18px 12px}
+.viewer-heading{display:flex;align-items:center;justify-content:space-between}
+.viewer-heading h2{font-size:20px;font-weight:400;margin:0;text-align:center}
+.viewer-heading button{font-size:30px;line-height:1;color:#bab9b4;width:38px;height:36px}
+.viewer-stage{position:relative;width:100%;aspect-ratio:1/1;max-height:340px;background:radial-gradient(ellipse,#8493911a,transparent 68%);display:grid;place-items:center;isolation:isolate}
+#viewerCanvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}#viewerCanvas:active{cursor:grabbing}
+#viewerCanvas[hidden],#viewerFallback[hidden]{display:none}
+#viewerFallback{width:78%;aspect-ratio:1;display:grid;place-items:center}
+#viewerFallback .cube{display:block;position:relative;width:100%;aspect-ratio:1}
+#viewerFallback .die-form{position:absolute;inset:0;background-image:url(dice-atlas.webp?v=18);background-size:1000% 900%;filter:drop-shadow(6px 12px 6px #0009)}
+#viewerFallback .die-form.extra-atlas{background-image:url(extra-dice-atlas.webp?v=24);background-size:1000% 600%}
+#viewerFallback .glyph{position:absolute;left:var(--face-left);top:var(--face-top);width:var(--face-size);height:var(--face-size);color:var(--ink);transform:rotate(var(--face-angle)) scaleY(.906)}
+#viewerFallback .glyph svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.45}
+#viewerShapes{display:flex;justify-content:center;gap:7px;margin:2px 0 12px}
+#viewerShapes button{font-size:12px;line-height:1;padding:9px 10px;color:#aaa8a7;border-bottom:1px solid #a7b0a733}
+#viewerShapes button[aria-pressed="true"]{color:#eff1e9;border-color:#c8d3c8}
+#viewerEquip,#viewerClose{font-size:14px;min-height:36px;height:36px;letter-spacing:.4px;margin:0}
+#viewerFallback{width:100%;height:100%;aspect-ratio:1;display:grid;place-items:center}
+#viewerFallback canvas{width:100%;height:100%;touch-action:none;cursor:grab;outline:none;display:block}
+#viewerFallback canvas:active{cursor:grabbing}
+#viewerFallback[hidden]{display:none}
