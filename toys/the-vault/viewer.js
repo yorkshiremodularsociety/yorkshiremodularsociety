@@ -2,7 +2,7 @@
 (() => {
 const dialog=$('dieViewer'), canvas=$('viewerCanvas'), fallback=$('viewerFallback'), finishKeys=Object.keys(sets), shapes=[6,8,10,12,20];
 let gl=null,prog=null,buffer=null,texture=null,meshCount=0,shape=6,finish=p.set,yaw=.48,pitch=.43,zoom=1,drag=null,lastTick=0,frame=0,material=null,failed=false;
-let softCanvas=null,softCtx=null,softGeometry=null,softTexture=null,softFinish='';
+let softCanvas=null,softCtx=null,softGeometry=null,softTexture=null,softFinish='';const textureCache=new Map(),rollMeshes=new Map();
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),scale=(a,k)=>a.map(v=>v*k),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),unit=a=>scale(a,1/Math.max(1e-8,len(a))),mean=v=>scale(v.reduce(add,[0,0,0]),1/v.length);
 function faceNormal(v,f){return unit(cross(sub(v[f[1]],v[f[0]]),sub(v[f[2]],v[f[0]])))}
@@ -79,8 +79,8 @@ function softInit(){
  softCanvas=document.createElement('canvas');softCanvas.setAttribute('aria-label','Rotate the 3D die');softCanvas.tabIndex=0;fallback.append(softCanvas);softCtx=softCanvas.getContext('2d');bindPointer(softCanvas);
 }
 function makeSoftTexture(){
- if(softFinish===finish&&softTexture)return;
- softFinish=finish;const c=document.createElement('canvas');c.width=c.height=128;let ctx=c.getContext('2d'),im=ctx.createImageData(128,128),skin=sets[finish],low=rgb(skin.dark),mid=rgb(skin.mid),hi=rgb(skin.light),seed=22+finishKeys.indexOf(finish)*131;
+ if(softFinish===finish&&softTexture)return;if(textureCache.has(finish)){softTexture=textureCache.get(finish);softFinish=finish;return}
+ softFinish=finish;const c=document.createElement('canvas');c.width=c.height=128;let ctx=c.getContext('2d'),im=ctx.createImageData(128,128),skin=sets[finish]||dungeonSet,low=rgb(skin.dark),mid=rgb(skin.mid),hi=rgb(skin.light),seed=22+finishKeys.indexOf(finish)*131;
  const grids=[5,12,40,128].map(n=>({n,values:Array.from({length:(n+1)*(n+1)},()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296})}));
  const sample=(g,u,v)=>{const x=u*g.n,y=v*g.n,i=Math.floor(x),j=Math.floor(y),f=x-i,t=y-j,a=g.values[j*(g.n+1)+i],b=g.values[j*(g.n+1)+i+1],c=g.values[(j+1)*(g.n+1)+i],d=g.values[(j+1)*(g.n+1)+i+1];return a*(1-f)*(1-t)+b*f*(1-t)+c*(1-f)*t+d*f*t};
  for(let y=0;y<128;y++)for(let x=0;x<128;x++){let u=x/128,v=y/128,k=(y*128+x)*4,n=sample(grids[0],u,v)*.32+sample(grids[1],u,v)*.30+sample(grids[2],u,v)*.24+sample(grids[3],u,v)*.14;let a=low.map((v,i)=>v+(mid[i]-v)*(.4+n*.78));
@@ -90,7 +90,7 @@ function makeSoftTexture(){
   if(finish==='abyss'&&sample(grids[3],u,v)>.986)a=[.38,.60,.95];
   if(finish==='moonstone')a=a.map((v,i)=>v*.45+hi[i]*.48);
   for(let i=0;i<3;i++)im.data[k+i]=Math.min(255,Math.max(0,a[i]*255));im.data[k+3]=255
- }ctx.putImageData(im,0,0);softTexture=c
+ }ctx.putImageData(im,0,0);softTexture=c;textureCache.set(finish,c)
 }
 function drawSoft(t){
  if(!softCanvas||!softCtx||!softGeometry)return;makeSoftTexture();let [v,fs,roleMap]=softGeometry;
@@ -99,7 +99,7 @@ function drawSoft(t){
  const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
  const rot=q=>[cy*q[0]+sy*q[2],sx*sy*q[0]+cx*q[1]-sx*cy*q[2],-cx*sy*q[0]+sx*q[1]+cx*cy*q[2]];
  const project=q=>[W/2+unitScale*q[0]/(4.2-q[2]),H/2-unitScale*q[1]/(4.2-q[2])];
- let rv=v.map(rot),skin=sets[finish],key=unit([-.5,.68,1]),rim=unit([.65,-.31,.65]);
+ let rv=v.map(rot),skin=sets[finish]||dungeonSet,key=unit([-.5,.68,1]),rim=unit([.65,-.31,.65]);
  // A tiny suspended shadow, under the die, on the dark inspection stage.
  let sh=c.createRadialGradient(W*.5,H*.81,0,W*.5,H*.81,W*.29);sh.addColorStop(0,'#0009');sh.addColorStop(1,'#0000');c.save();c.scale(1,.36);c.translate(0,H*.81*(1/.36-1));c.fillStyle=sh;c.fillRect(0,0,W,H*3);c.restore();
  const visible=fs.map((f,i)=>({f,i,z:mean(f.map(j=>rv[j]))[2],normal:unit(rot(faceNormal(v,f)))})).filter(x=>x.normal[2]>.005).sort((a,b)=>a.z-b.z);
@@ -118,7 +118,7 @@ function drawSoft(t){
   if(finish==='glowbug'){for(let j=0;j<4;j++){let pos=[at[0]+ux*.55*Math.sin(t*.0008+j*1.7)+vx*.48*Math.cos(t*.00063+j),at[1]+uy*.55*Math.sin(t*.0008+j*1.7)+vy*.48*Math.cos(t*.00063+j)],r0=Math.max(4,W*.025);let g=c.createRadialGradient(...pos,0,...pos,r0);g.addColorStop(0,'#eeffbfdb');g.addColorStop(.2,'#a6ff63aa');g.addColorStop(1,'#6dff3100');c.fillStyle=g;c.fillRect(0,0,W,H)}}
   if(finish==='liquid'){let k=.45+.14*Math.sin(t*.00075);let g=c.createLinearGradient(0,H*.35,0,H*.7);g.addColorStop(0,'#88bdf000');g.addColorStop(Math.max(.2,k-.12),'#a0e8f050');g.addColorStop(Math.min(.8,k+.1),'#b5adff60');g.addColorStop(1,'#448cba44');c.fillStyle=g;c.fillRect(0,0,W,H)}
   // All glyphs belong to this physical plane, projected with the face itself.
-  const roleIx=roleMap[i],role=roles[material.deck[Math.max(0,roleIx)%material.deck.length]],factor=(inr/r)*.59/16;
+  const roleIx=roleMap[i],role=material.faceRoles?.[Math.max(0,roleIx)%material.faceRoles.length]||roles[material.deck[Math.max(0,roleIx)%material.deck.length]],factor=(inr/r)*.59/16;
   if(roleIx>=0){c.save();c.setTransform(ux*factor,uy*factor,-vx*factor,-vy*factor,at[0],at[1]);c.translate(-16,-16);c.lineWidth=1.5;c.strokeStyle=skin.ink;c.globalAlpha=.93;c.lineJoin='round';c.lineCap='round';c.stroke(new Path2D(role.path));c.restore();}
   c.restore();
   c.beginPath();poly.forEach((x,j)=>j?c.lineTo(...x):c.moveTo(...x));c.closePath();c.strokeStyle='rgba(220,237,240,'+(.025+diffuse*.075)+')';c.lineWidth=.55*ratio;c.stroke();
@@ -153,4 +153,16 @@ surface.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.75,Math.m
 surface.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();yaw+=e.key==='ArrowRight'?.16:e.key==='ArrowLeft'?-.16:0;pitch=Math.max(-1.28,Math.min(1.28,pitch+(e.key==='ArrowUp'?-.16:e.key==='ArrowDown'?.16:0)))}});
 }
 bindPointer(canvas);
+window.VaultRollPainter={
+ create(surface,sides,skin,face,pool){
+  const context=surface.getContext('2d');if(!context)return null;
+  if(!rollMeshes.has(sides)){let [v,fs]=geom(sides),r=Math.max(...v.map(len));v=v.map(x=>scale(x,1.2/r));fs=fs.map(f=>orient(v,f));rollMeshes.set(sides,bevelMesh(v,fs,sides===6?.055:.038))}
+  const faceRoles=Array.from({length:sides},(_,i)=>i===0?face:pool[i%pool.length]||face),geomData=rollMeshes.get(sides);
+  return function(y,x,ts){
+   const saved=[softCanvas,softCtx,softGeometry,softTexture,softFinish,finish,material,yaw,pitch,zoom];
+   try{softCanvas=surface;softCtx=context;softGeometry=geomData;softTexture=null;softFinish='';finish=skin;material={faceRoles,deck:[]};yaw=y;pitch=x;zoom=1.05;drawSoft(ts)}
+   finally{[softCanvas,softCtx,softGeometry,softTexture,softFinish,finish,material,yaw,pitch,zoom]=saved}
+  }
+ }
+};
 })();

@@ -449,3 +449,10 @@ body[data-rack-theme]:not([data-rack-theme="smokey"]):has(#safeRoom:not([hidden]
 #viewerFallback canvas{width:100%;height:100%;touch-action:none;cursor:grab;outline:none;display:block}
 #viewerFallback canvas:active{cursor:grabbing}
 #viewerFallback[hidden]{display:none}
+
+/* One rasterised rolling solid per die. Safari no longer has to reconcile
+   six CSS 3D faces and independent engraved artwork at the same time. */
+.die .cube.roll-canvas>.die-form,.die .cube.roll-canvas>.glyph,.die .cube.roll-canvas>.core-movement{visibility:hidden}
+.die .roll-canvas-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block;transform-origin:50% 52%;z-index:3;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.die.single-layer-roll .cube{animation:none!important;perspective:none;transform-style:flat;filter:none!important}
+.die.single-layer-roll .cube::before{animation:none}

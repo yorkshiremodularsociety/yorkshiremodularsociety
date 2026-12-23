@@ -249,7 +249,7 @@ function usePlaybackSession(){try{if(typeof navigator!=='undefined'&&navigator.a
 const roomEffects=['roll-small','roll-large','clear','relic','recall'];
 const effectNames=[...roomEffects,'return','tap',...roomEffects.flatMap(name=>[name+'-stone',name+'-cavern'])],effectPool={};
 function effectVariant(name){if(!p.run||!roomEffects.includes(name))return name;const tone=Number(atmosphereTone(p.run.depth));return name+([1,5,7].includes(tone)?'-stone':'-cavern')+(p.fxPack!=='space'?'-'+p.fxPack:'')}
-function makeEffect(name){const version=name.startsWith('roll-')&&/-(stone|cavern)/.test(name)?27:/^(clear|recall|relic)-(stone|cavern)/.test(name)?28:/-(spring|tape|shimmer)$/.test(name)?24:name==='return'?26:16;let a=new Audio('fx/'+name+'.mp3?v='+version);a.preload='auto';a.playsInline=true;a.volume=1;if(a.dataset)a.dataset.effect=name;a.hidden=true;document.body?.append?.(a);return a}
+function makeEffect(name){const version=name.startsWith('roll-')&&/-(stone|cavern)/.test(name)?30:/^(clear|recall|relic)-(stone|cavern)/.test(name)?30:/-(spring|tape|shimmer)$/.test(name)?24:name==='return'?30:16;let a=new Audio('fx/'+name+'.mp3?v='+version);a.preload='auto';a.playsInline=true;a.volume=1;if(a.dataset)a.dataset.effect=name;a.hidden=true;document.body?.append?.(a);return a}
 function preloadEffects(){if(typeof Audio==='undefined')return;const extra=p.fxPack!=='space'?roomEffects.flatMap(name=>[name+'-stone-'+p.fxPack,name+'-cavern-'+p.fxPack]):[];for(const name of [...effectNames,...extra])if(!effectPool[name])effectPool[name]=[makeEffect(name)]}
 function playEffect(name,fallback){
  if(p.fx===false)return;name=effectVariant(name);
@@ -339,9 +339,29 @@ async function impactDice(heroes,enemies,kind){
  });
  try{await new Promise(resolve=>setTimeout(resolve,650+Math.max(0,enemies.length-1)*68))}finally{busy=false}
 }
+function rollLayer(el,face,pool,i){
+ const renderer=window.VaultRollPainter;if(!renderer)return null;const box=el.querySelector('.cube'),canvas=document.createElement('canvas'),sides=Number(box.className.match(/cube-d(\d+)/)?.[1])||6;
+ canvas.className='roll-canvas-layer';canvas.setAttribute('aria-hidden','true');box.append(canvas);
+ const paint=renderer.create(canvas,sides,box.dataset.finish,face,pool);if(!paint){canvas.remove();return null}
+ const delay=Math.round(Math.random()*94+i*12),duration=Math.round(910+Math.random()*230),dir=Math.random()<.5?-1:1,dx=dir*(28+Math.random()*34),dy=35+Math.random()*36,initialYaw=Math.random()*2.4,initialPitch=.4+Math.random()*.8;
+ const poses=[[0,-dx,-dy,-105,1.15],[.28,-dx*.57,0,-58,1],[.43,-dx*.25,-dy*.28,26,1.05],[.59,dx*.16,3,16,1],[.71,dx*.08,-6,-8,1.02],[.84,dx*.04,1,4,1],[1,0,0,0,1]];
+ el.classList.add('rolling','single-layer-roll');box.classList.add('roll-canvas');canvas.style.opacity='0';const start=performance.now()+delay;
+ let lastDraw=-1;
+ function step(now){if(!canvas.isConnected)return;let t=Math.max(0,Math.min(1,(now-start)/duration));if(now<start){requestAnimationFrame(step);return}
+  canvas.style.opacity='1';let k=Math.min(poses.length-2,Math.max(0,poses.findIndex((v,j)=>j>0&&t<=v[0])-1));if(t>=1)k=poses.length-2;
+  const a=poses[k],b=poses[k+1],u=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))),e=u*u*(3-2*u),vals=a.slice(1).map((v,j)=>v+(b[j+1]-v)*e);
+  canvas.style.transform='translate('+vals[0]+'px,'+vals[1]+'px) rotate('+vals[2]*dir+'deg) scale('+vals[3]+')';
+  // A single 2D surface depicts a physically rotating solid. 45fps cap keeps
+  // six simultaneous rolls from competing with the mobile compositor.
+  if(now-lastDraw>=22||t===1){const spin=1-Math.pow(1-t,1.8),y=initialYaw+(Math.PI*4+(.34-initialYaw))*spin,x=initialPitch+(Math.PI*2+(.48-initialPitch))*spin;paint(y,x,now);lastDraw=now}
+  if(t<1)requestAnimationFrame(step);else{canvas.remove();box.classList.remove('roll-canvas');el.classList.remove('single-layer-roll','rolling')}
+ }
+ requestAnimationFrame(step);return delay+duration;
+}
 function rollSolid(el,face,pool,i){
  const box=el.querySelector('.cube'), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  if(reduced)return 0;
+ const layer=rollLayer(el,face,pool,i);if(layer!==null)return layer;
  const delay=Math.round(Math.random()*105+i*13), duration=Math.round(870+Math.random()*270);
  const dir=Math.random()<.5?-1:1, dx=(30+Math.random()*32)*dir, dy=35+Math.random()*35, rest=parseFloat(el.style.getPropertyValue('--rest'))||0;
  const pose=getComputedStyle(el),spread=parseFloat(pose.getPropertyValue('--spread'))||1;
