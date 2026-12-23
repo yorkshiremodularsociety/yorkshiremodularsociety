@@ -1,24 +1,25 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#100e19"><meta name="description" content="A dice roguelite by Yorkshire Modular Society."><title>The Vault | Yorkshire Modular Society</title><link rel="stylesheet" href="style.css"></head><body>
-<main class="game">
-<header class="mast"><a href="/toys/" class="back" aria-label="Back to YMS Toys">‹</a><div><div class="brand">YORKSHIRE MODULAR SOCIETY</div><h1>THE VAULT</h1></div><button id="music" class="sound" aria-label="Toggle soundtrack"><span>♫</span> <span id="soundtext">OFF</span></button></header>
-<section class="progress"><div class="herohealth"><span class="statlabel">VITALITY</span><div class="healthline"><span id="healthnum">64/64</span><span class="meter"><i id="healthbar"></i></span></div></div><div class="chapter"><span class="statlabel">DEPTH</span><div id="mapdots" class="mapdots"></div></div><div class="best"><span class="statlabel">BEST</span><b id="best">01</b></div></section>
-<section class="world" id="world" style="--area-x:0%;--area-y:0%">
-  <div class="environment"></div><div class="veil"></div><div class="motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  <div class="scene-label"><span id="depth">I</span><span id="region">THE DUSKWOOD</span></div><div id="hero" class="sprite hero"></div><div id="enemy" class="sprite enemy"></div><div class="slash" id="slash"></div><div class="floater" id="damagefloat"></div>
-  <div class="foe"><div class="foe-name"><strong id="enemyname">Moss Warden</strong><span id="enemyhp">40 / 40</span></div><div class="foebar"><i id="enemybar"></i></div></div>
-  <div class="start" id="start"><span class="start-label">A DICE ROGUELITE</span><div class="start-title">THE<br><em>VAULT</em></div><p>Beyond the gate, fate is yours to forge.</p><button class="gold" id="begin">ENTER THE VAULT</button><small>Original soundtrack · YMS_0369</small></div>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#04050a"><meta name="apple-mobile-web-app-capable" content="yes"><title>The Vault · Yorkshire Modular Society</title><meta name="description" content="A quiet dice game by Yorkshire Modular Society."><link rel="stylesheet" href="style.css"></head><body>
+<div data-yms-field data-hue="285" data-seed="53" aria-hidden="true"></div>
+<main class="game" id="game">
+<header class="mast"><div class="brand">THE VAULT <span id="depthLabel"></span></div><div class="music"><button id="music" aria-label="Play or pause soundtrack">♫ <span id="track">0369</span></button><button id="nextTrack" aria-label="Next soundtrack">›</button></div></header>
+<div class="wallet"><div><small>ECHOES</small><b id="bank">0</b></div><div id="foundStat" hidden><small>FOUND</small><b id="found">0</b></div><div><small>DEPTH</small><b id="best">—</b></div></div>
+<section class="scene" id="scene" aria-label="Current chamber">
+ <div class="glow"></div><div class="floor"></div><div class="sprite player" id="player"></div><div class="sprite other" id="other"></div>
+ <div class="hearth" id="hearth" aria-hidden="true"><div class="orb"></div><svg viewBox="0 0 160 100"><path d="M19 76 80 48 141 76 80 99Z" fill="none" stroke="currentColor" opacity=".3"/><path d="M41 65 80 25 119 65 80 82Z" fill="none" stroke="currentColor" opacity=".6"/><path d="M80 5 58 52 80 69 102 52Z" fill="none" stroke="currentColor"/><circle cx="80" cy="52" r="5" fill="currentColor"/></svg></div>
+ <div id="sceneCaption"><div id="roomType" class="overline"></div><h1 id="roomName">A Room Large Enough to Drown In</h1><p id="description">The light is soft here. The Vault can wait.</p></div>
+ <div id="targetMark" hidden><span>OFFERING</span><b id="targetNumber">4</b></div>
 </section>
-<section class="panel" id="combat">
- <div class="turn"><div><span class="statlabel" id="round">ROUND 01</span><div id="hand" class="hand">Roll your dice</div></div><div class="incoming"><span>ENEMY ATTACK</span><strong id="incoming">7</strong></div></div>
- <div class="dice" id="dice"></div>
- <div id="instruction" class="instruction">Roll five dice. Tap to hold any you wish to keep.</div>
- <div class="combat-preview" id="preview"><div><span>ATTACK</span><b id="damage">—</b></div><div><span>WARD</span><b id="ward">—</b></div><div><span>HEAL</span><b id="heal">—</b></div><div><span>POISON</span><b id="poison">—</b></div></div>
- <div class="controls"><button class="secondary" id="roll">ROLL <small id="rolls">3 rolls</small></button><button class="gold" id="resolve" disabled>CAST <small>Resolve hand</small></button></div>
- <div class="log" id="log" aria-live="polite">A faint light beckons from beyond the gate.</div>
+<section class="deck" id="deck">
+ <div class="sectionline"><span id="deckLabel">YOUR DICE</span><span id="deckDetail"></span></div><div id="dice" class="dice"></div>
+ <div id="hint" class="hint">Tap a die to attune it.</div>
+ <div id="actions" class="actions"><button id="primary" class="primary">DESCEND</button><button id="secondary" class="secondary" hidden></button></div>
+ <div id="note" class="note" aria-live="polite"></div>
 </section>
-<section id="loot" class="panel loot" hidden><div class="loot-head"><span class="statlabel">CHAMBER CLEARED</span><h2>Choose your relic</h2><p id="lootstory">Something stirs in the dust.</p></div><div id="lootchoices"></div><div id="target" hidden><span class="statlabel">CHOOSE A DIE TO TRANSFORM</span><div id="targetdice" class="dice"></div><button class="secondary full" id="cancel">BACK</button></div></section>
-<section id="ending" class="panel ending" hidden><span class="statlabel" id="endlabel">DEAD</span><h2 id="endtitle"></h2><p id="enddesc"></p><button class="gold full" id="again">NEW DESCENT</button></section>
-<footer><div><span class="credit">SOUNDTRACK / </span><a href="/vault.html" title="Explore the Yorkshire Modular Society music archive">YMS_0369</a></div><button id="guidebtn">RULES</button><button id="reset">RESET</button></footer>
-<dialog id="guide"><h2>Fortune favours the bold.</h2><p>Roll five dice, then tap individual dice to lock them. Reroll the rest twice per turn. CAST resolves the full hand.</p><div class="table"><span>Pair +4</span><span>Two pair +8</span><span>Three +12</span><span>Full house +20</span><span>Straight +24</span><span>Four +28</span><span>Five +45</span></div><p>Every die contributes its face value to attack. Elemental dice trigger extra powers on 4+. Upgrade their level to multiply their effects. Ward blocks enemy damage; poison stacks and deals damage each cast. Heal restores vitality. Defeat an enemy to claim one of three relics. Your run is saved on this device.</p><button id="guideclose" class="gold full">RETURN</button></dialog>
-</main>
-<audio id="soundtrack" src="/audio/0369.mp3" preload="none" loop></audio><script src="game.js"></script></body></html>
+<div class="foot"><button id="rulesBtn" aria-label="How to play">?</button><span id="credit">YMS / <a href="https://yorkshiremodularsociety.com/vault.html">THE MUSIC</a></span><button id="returnHome" aria-label="Return to title">⌂</button></div>
+<section id="title" class="title">
+ <div class="sigil"><svg viewBox="0 0 110 110" fill="none"><path d="M55 4 103 32 103 83 55 106 7 83 7 32Z" stroke="currentColor" stroke-width=".7"/><path d="m55 4-27 50 27 52 27-52L55 4ZM7 32l96 51M103 32 7 83M28 54h54" stroke="currentColor" stroke-width=".65"/><circle cx="55" cy="55" r="3.5" fill="currentColor"/></svg></div>
+ <h2>THE VAULT</h2><p>A quiet descent.<br>Yorkshire Modular Society.</p><button class="primary" id="enter">ENTER</button><small>Original music / 0312 · 0369</small>
+</section>
+<dialog id="forge"><div class="overline">ATTUNE DIE <span id="forgeIndex"></span></div><h2 id="forgeTitle">Quartz</h2><p>Echoes collected from the Vault can change the dice you carry. A new material replaces this die for future descents.</p><div id="materials"></div><button id="forgeClose" class="secondary full">RETURN</button></dialog>
+<dialog id="rules"><div class="overline">THE VAULT</div><h2>Go as deep as you wish.</h2><p>At the beginning of a descent, five dice are rolled. Every chamber asks for an offering. Tap one or more dice until their total meets it, then spend them. Spent dice are exhausted until you return.</p><p>An exact offering yields an extra echo. Quiet shrines restore a spent die. After every chamber choose to go deeper or return with what you've found. If you venture too far and cannot make the next offering, the unbanked echoes fade; your saved dice and echoes stay safe.</p><p>In A Room Large Enough to Drown In, use banked echoes to attune your dice. There is no clock and no need to hurry.</p><button id="rulesClose" class="primary full">RETURN</button></dialog>
+</main><audio id="soundtrack" preload="none"></audio><script src="/ambient-field.js" defer></script><script src="game.js"></script></body></html>
