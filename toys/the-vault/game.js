@@ -394,8 +394,8 @@ const rackPlaylist=['0369','0312'];p.track=Math.max(0,Math.floor(Number(p.track)
 const rackTrackUrl=()=>'/audio/'+rackPlaylist[p.track]+'.mp3';
 const scoreTracks=[
  {name:rackPlaylist[p.track],el:$('rackScore'),src:'https://yorkshiremodularsociety.com'+rackTrackUrl()},
- {name:'',el:$('vaultScore'),src:'ambience/rain.mp3?v=17'},
- {name:'',el:$('beckScore'),src:'ambience/beck.mp3?v=17'}
+ {name:'',el:$('vaultScore'),src:'ambience/rain.mp3?v=20'},
+ {name:'',el:$('beckScore'),src:'ambience/beck.mp3?v=20'}
 ];
 scoreTracks[0].el.src=scoreTracks[0].src;scoreTracks[0].el.volume=0;scoreTracks[0].el.loop=true;
 // Never seek or modify the rate of a streaming media element during a depth transition.
@@ -404,6 +404,7 @@ scoreTracks[0].el.src=scoreTracks[0].src;scoreTracks[0].el.volume=0;scoreTracks[
 const silence=()=>scoreTracks.map(()=>0);
 // Each depth has its own field-recording mix, spectral distance and pitch.
 // 0 is the Rack: the ONLY musical track. All the other scenes use rain and beck.
+const fieldVolume=.43; // -7.3 dB; field recordings should sit behind the dice.
 const fieldProfiles=[
  {gains:[.5,0,0]},
  {gains:[0,.66,.12],lp:[1800,950],hp:[65,65],rate:[1,1]},
@@ -416,7 +417,7 @@ const fieldProfiles=[
  {gains:[0,.75,.08],lp:[6000,2200],hp:[530,220],rate:[.66,.64]},
  {gains:[0,.24,.66],lp:[5200,7000],hp:[220,510],rate:[.61,.59]},
  {gains:[0,.13,.74],lp:[450,920],hp:[35,40],rate:[.54,.52]}
-];
+].map((profile,i)=>i?{...profile,gains:[0,profile.gains[1]*fieldVolume,profile.gains[2]*fieldVolume]}:profile);
 let scoreNodes=null,scoreReady=false,scoreWanted=-1,scoreActive=-1,scoreEpoch=0,scoreTimer=null,scoreRAF=null;
 let fieldLoading=null,fieldSources=null,rackAdvancePending=false;
 let scoreFade={from:silence(),to:silence(),start:0,length:0};
@@ -445,6 +446,25 @@ function prepareScore(){
   scoreReady=true;loadFields();
  }catch(e){console.warn('Score preparation',e)}
 }
+// A second short, sample-domain seam after decoding protects against MP3
+// encoder padding on Safari. The boundary is continuous at the source frame itself.
+function smoothFieldBuffer(ctx,buffer){
+ if(!Number.isFinite(buffer.length)||!buffer.numberOfChannels||!ctx.createBuffer)return buffer;
+ const sr=buffer.sampleRate,n=buffer.length,nch=buffer.numberOfChannels;
+ const trim=Math.min(Math.floor(sr*.12),Math.floor(n/20)),fade=Math.min(Math.floor(sr*1.8),Math.floor(n/6));
+ const length=n-trim*2-fade;
+ if(length<fade*2||!ctx.createBuffer)return buffer;
+ const result=ctx.createBuffer(nch,length,sr);
+ for(let c=0;c<nch;c++){
+  const x=buffer.getChannelData(c),y=result.getChannelData(c);
+  y.set(x.subarray(trim,trim+length));
+  for(let j=0;j<fade;j++){
+   const angle=Math.PI*.5*j/(fade-1);
+   y[j]=x[trim+length+j]*Math.cos(angle)+x[trim+j]*Math.sin(angle);
+  }
+ }
+ return result;
+}
 function loadFields(){
  if(fieldSources)return Promise.resolve(fieldSources);
  if(fieldLoading)return fieldLoading;
@@ -452,7 +472,7 @@ function loadFields(){
  const ctx=fxContext;
  fieldLoading=Promise.all(scoreTracks.slice(1).map(async t=>{
   const response=await fetch(t.src);if(!response.ok)throw Error('Field audio '+response.status);
-  const bytes=await response.arrayBuffer();return await ctx.decodeAudioData(bytes);
+  const bytes=await response.arrayBuffer();const decoded=await ctx.decodeAudioData(bytes);return smoothFieldBuffer(ctx,decoded);
  })).then(buffers=>{
   const sources=buffers.map((buffer,i)=>{
    const source=ctx.createBufferSource();source.buffer=buffer;source.loop=true;
