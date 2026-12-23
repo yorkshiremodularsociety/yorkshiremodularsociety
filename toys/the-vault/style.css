@@ -183,3 +183,41 @@ body:has(#dungeon:not([hidden])) .scene::before{content:"";position:absolute;ins
 #summaryUnlocks p{color:#d6dfbd;margin:2px 0 7px}
 #summaryBank{margin:12px 0 0;color:#a8a59a}
 #summaryClose{font-size:17px}
+
+/* The descent: a fixed camera, two drifting light fields and a slow colour dissolve.
+   Colours change through composited layers, never an abrupt background swap. */
+#vaultAtmosphere{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;isolation:isolate;opacity:0;background-color:var(--depth-base,#091219);transition:opacity 2s ease,background-color 3.8s ease;--depth-base:#091219;--near:#49738a;--far:#273d52}
+body:has(#dungeon:not([hidden])) #vaultAtmosphere{opacity:1}
+#vaultAtmosphere[data-tone="2"]{--depth-base:#0a1123;--near:#345d8a;--far:#506e83}
+#vaultAtmosphere[data-tone="3"]{--depth-base:#160e21;--near:#71518b;--far:#31315e}
+#vaultAtmosphere[data-tone="4"]{--depth-base:#190e25;--near:#853b78;--far:#4e397b}
+#vaultAtmosphere[data-tone="5"]{--depth-base:#211309;--near:#ae632e;--far:#723e33}
+#vaultAtmosphere[data-tone="6"]{--depth-base:#220b13;--near:#993750;--far:#b4512b}
+#vaultAtmosphere[data-tone="7"]{--depth-base:#140d26;--near:#6642a1;--far:#426c52}
+#vaultAtmosphere[data-tone="8"]{--depth-base:#0d1c16;--near:#528557;--far:#684393}
+#vaultAtmosphere[data-tone="9"]{--depth-base:#160c27;--near:#8c43a0;--far:#527a58}
+#vaultAtmosphere[data-tone="10"]{--depth-base:#0b1e1d;--near:#42907c;--far:#7d448a}
+.vault-fog{position:absolute;inset:-28%;color:var(--near);transition:color 3.8s ease;will-change:transform,opacity;animation:nearDrift 26s ease-in-out infinite alternate;background:radial-gradient(ellipse at 28% 33%,currentColor 0%,transparent 45%),radial-gradient(ellipse at 75% 67%,currentColor 0%,transparent 33%);opacity:.54;transform:translate3d(-5%,3%,0) rotate(-12deg) scale(1.04)}
+.vault-fog.fog-far{color:var(--far);inset:-34%;background:radial-gradient(ellipse 45% 25% at 70% 30%,currentColor 0%,transparent 98%),radial-gradient(ellipse 35% 27% at 28% 74%,currentColor 0%,transparent 98%);animation:farDrift 38s ease-in-out infinite alternate;opacity:.5;transform:translate3d(9%,-4%,0) rotate(12deg)}
+.vault-vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 48% 42%,transparent 18%,#03040947 63%,#020305bd 100%),linear-gradient(180deg,#03030632,transparent 30%,transparent 67%,#0304055e)}
+@keyframes nearDrift{0%{transform:translate3d(-8%,5%,0) rotate(-12deg) scale(1.04);opacity:.47}50%{opacity:.65}100%{transform:translate3d(12%,-9%,0) rotate(10deg) scale(1.18);opacity:.54}}
+@keyframes farDrift{0%{transform:translate3d(9%,-4%,0) rotate(12deg) scale(.98);opacity:.52}50%{opacity:.35}100%{transform:translate3d(-10%,12%,0) rotate(-15deg) scale(1.12);opacity:.65}}
+body:has(#safeRoom:not([hidden])) .vault-fog{animation-play-state:paused}
+body:has(#dungeon:not([hidden]))::after{opacity:.22;background-size:165px}
+body:has(#dungeon:not([hidden])) .scene::before{background:none}
+body:has(#dungeon:not([hidden])) .die .name{color:#e5e0d7;text-shadow:0 1px 5px #030408}
+body:has(#dungeon:not([hidden])) .dungeon-title{color:#d0c9c7;text-shadow:0 1px 5px #030408}
+
+/* The table speaks through light: no extra instructions or labels. */
+.die .call-aura{position:absolute;pointer-events:none;inset:-18%;border-radius:50%;z-index:-1;background:radial-gradient(ellipse,color-mix(in srgb,var(--call-colour) 38%,transparent) 18%,color-mix(in srgb,var(--call-colour) 20%,transparent) 40%,transparent 68%);animation:callBreath 3.4s ease-in-out infinite;opacity:.67;transform:scale(.96)}
+.die:nth-child(2n) .call-aura{animation-delay:-1.1s}
+.die:nth-child(3n) .call-aura{animation-delay:-2.2s}
+.die.invited:not(.spent):not(.resolved) .die-form{animation:engravingBreath 3.4s ease-in-out infinite}
+.die:nth-child(2n).invited .die-form{animation-delay:-1.1s}
+.die:nth-child(3n).invited .die-form{animation-delay:-2.2s}
+.die.focused .cube{filter:drop-shadow(0 0 7px var(--glyph));transform:translate(var(--land-x),calc(var(--drift-y,0px) - 4px)) rotate(var(--rest,0deg)) scale(1.05)}
+.die.target .call-aura,.die.focused .call-aura{inset:-25%;background:radial-gradient(ellipse,color-mix(in srgb,var(--call-colour) 55%,transparent),color-mix(in srgb,var(--call-colour) 27%,transparent) 42%,transparent 68%)}
+.die.rolling .call-aura,.die.attack .call-aura,.die.struck .call-aura,.die.opened .call-aura{display:none}
+@keyframes callBreath{0%,100%{transform:scale(.92);opacity:.35}50%{transform:scale(1.14);opacity:.88}}
+@keyframes engravingBreath{0%,100%{filter:drop-shadow(2px 5px 2px #000b) drop-shadow(0 0 2px var(--call-colour))}50%{filter:drop-shadow(2px 5px 2px #000b) drop-shadow(0 0 7px var(--call-colour))}}
+@media(prefers-reduced-motion:reduce){.vault-fog,.die.invited .die-form,.die .call-aura{animation:none!important}.die .call-aura{opacity:.7}.die.invited .die-form{filter:drop-shadow(0 0 4px var(--call-colour))}}
