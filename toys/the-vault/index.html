@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#100e19"><meta name="description" content="A dice roguelite by Yorkshire Modular Society."><title>The Vault | Yorkshire Modular Society</title><link rel="stylesheet" href="style.css"></head><body>
+<main class="game">
+<header class="mast"><a href="/toys/" class="back" aria-label="Back to YMS Toys">‹</a><div><div class="brand">YORKSHIRE MODULAR SOCIETY</div><h1>THE VAULT</h1></div><button id="music" class="sound" aria-label="Toggle soundtrack"><span>♫</span> <span id="soundtext">OFF</span></button></header>
+<section class="progress"><div class="herohealth"><span class="statlabel">VITALITY</span><div class="healthline"><span id="healthnum">64/64</span><span class="meter"><i id="healthbar"></i></span></div></div><div class="chapter"><span class="statlabel">DEPTH</span><div id="mapdots" class="mapdots"></div></div><div class="best"><span class="statlabel">BEST</span><b id="best">01</b></div></section>
+<section class="world" id="world" style="--area-x:0%;--area-y:0%">
+  <div class="environment"></div><div class="veil"></div><div class="motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="scene-label"><span id="depth">I</span><span id="region">THE DUSKWOOD</span></div><div id="hero" class="sprite hero"></div><div id="enemy" class="sprite enemy"></div><div class="slash" id="slash"></div><div class="floater" id="damagefloat"></div>
+  <div class="foe"><div class="foe-name"><strong id="enemyname">Moss Warden</strong><span id="enemyhp">40 / 40</span></div><div class="foebar"><i id="enemybar"></i></div></div>
+  <div class="start" id="start"><span class="start-label">A DICE ROGUELITE</span><div class="start-title">THE<br><em>VAULT</em></div><p>Beyond the gate, fate is yours to forge.</p><button class="gold" id="begin">ENTER THE VAULT</button><small>Original soundtrack · YMS_0369</small></div>
+</section>
+<section class="panel" id="combat">
+ <div class="turn"><div><span class="statlabel" id="round">ROUND 01</span><div id="hand" class="hand">Roll your dice</div></div><div class="incoming"><span>ENEMY ATTACK</span><strong id="incoming">7</strong></div></div>
+ <div class="dice" id="dice"></div>
+ <div id="instruction" class="instruction">Roll five dice. Tap to hold any you wish to keep.</div>
+ <div class="combat-preview" id="preview"><div><span>ATTACK</span><b id="damage">—</b></div><div><span>WARD</span><b id="ward">—</b></div><div><span>HEAL</span><b id="heal">—</b></div><div><span>POISON</span><b id="poison">—</b></div></div>
+ <div class="controls"><button class="secondary" id="roll">ROLL <small id="rolls">3 rolls</small></button><button class="gold" id="resolve" disabled>CAST <small>Resolve hand</small></button></div>
+ <div class="log" id="log" aria-live="polite">A faint light beckons from beyond the gate.</div>
+</section>
+<section id="loot" class="panel loot" hidden><div class="loot-head"><span class="statlabel">CHAMBER CLEARED</span><h2>Choose your relic</h2><p id="lootstory">Something stirs in the dust.</p></div><div id="lootchoices"></div><div id="target" hidden><span class="statlabel">CHOOSE A DIE TO TRANSFORM</span><div id="targetdice" class="dice"></div><button class="secondary full" id="cancel">BACK</button></div></section>
+<section id="ending" class="panel ending" hidden><span class="statlabel" id="endlabel">DEAD</span><h2 id="endtitle"></h2><p id="enddesc"></p><button class="gold full" id="again">NEW DESCENT</button></section>
+<footer><div><span class="credit">SOUNDTRACK / </span><a href="/vault.html" title="Explore the Yorkshire Modular Society music archive">YMS_0369</a></div><button id="guidebtn">RULES</button><button id="reset">RESET</button></footer>
+<dialog id="guide"><h2>Fortune favours the bold.</h2><p>Roll five dice, then tap individual dice to lock them. Reroll the rest twice per turn. CAST resolves the full hand.</p><div class="table"><span>Pair +4</span><span>Two pair +8</span><span>Three +12</span><span>Full house +20</span><span>Straight +24</span><span>Four +28</span><span>Five +45</span></div><p>Every die contributes its face value to attack. Elemental dice trigger extra powers on 4+. Upgrade their level to multiply their effects. Ward blocks enemy damage; poison stacks and deals damage each cast. Heal restores vitality. Defeat an enemy to claim one of three relics. Your run is saved on this device.</p><button id="guideclose" class="gold full">RETURN</button></dialog>
+</main>
+<audio id="soundtrack" src="/audio/0369.mp3" preload="none" loop></audio><script src="game.js"></script></body></html>
