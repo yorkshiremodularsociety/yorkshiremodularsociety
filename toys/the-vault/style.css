@@ -113,3 +113,37 @@ dialog{background:#151513;border:1px solid #d5cbb632;box-shadow:0 14px 60px #000
 .die.dungeon.resolved .name{text-decoration:line-through;text-decoration-color:#b8ae9a8c;opacity:.53}
 .die.dungeon.resolved .cube{transform:translate(var(--drift-x,0px),var(--drift-y,0px)) rotate(calc(var(--rest,0deg) + 14deg)) scale(.88);opacity:.24}
 .die.dungeon.resolved .cube::before{opacity:.45}
+
+/* Quiet progression, tucked away in the room. */
+.progress-control{display:flex;flex-direction:column;gap:7px;align-items:center;padding:8px 12px;color:#c3bfb1;font-size:12px;letter-spacing:.05px;min-width:160px}
+.progress-control:hover{color:#f0e8d6}.progress-control small{font-family:Georgia,serif;font-size:12px;color:#a7a090;font-weight:400}
+.xp-track{width:140px;height:2px;background:#c4bb9d24;display:block;overflow:hidden}.xp-track span{display:block;height:100%;background:#c7c3a0;box-shadow:0 0 4px #d2d7a973;width:0;transition:width .6s ease}
+#progress h3{font-family:Georgia,serif;font-weight:400;font-size:16px;color:#c7c2b3;margin:18px 0 5px}
+#progress p{margin:5px 0 9px}#nextMilestone{color:#d8ccb4}
+.route-option{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;gap:10px;padding:11px 0;border-bottom:1px solid #d3cbb226;min-height:48px}
+.route-option strong{font-family:Georgia,serif;font-size:15px;font-weight:400;display:block}.route-option small{display:block;font-size:10px;color:#aaa69a;margin-top:3px}.route-option>span:last-child{font-size:9px;color:#c6bea9;white-space:nowrap}
+.milestone{display:grid;grid-template-columns:35px 1fr 16px;gap:7px;align-items:center;font-size:11px;padding:7px 0;color:#868478;border-bottom:1px solid #d2c6a911}.milestone.unlocked{color:#d1d5ba}
+#forge .material .words small{font-size:9px}.set-option:disabled:after{font-size:7px}.set-option .cube{max-width:66px}
+.safe{gap:13px}.safe .scene-caption h1{margin-top:0}.safe .hearth{width:135px;height:95px}
+@media(max-height:740px) and (max-width:539px){.safe{gap:6px}.safe .hearth{width:78px;height:56px}.progress-control{padding:3px 8px;gap:4px;font-size:11px}.progress-control small{font-size:11px}.xp-track{width:110px}}
+
+/* Separate spaces: the Rack breathes; down below is cold, still slate. */
+body{transition:background-color .65s}
+body:has(#safeRoom:not([hidden])){background-color:#0d0b08}
+body:has(#safeRoom:not([hidden]))::before{background:radial-gradient(ellipse at 35% 24%,#caa66d22 0%,#9467470c 35%,transparent 68%),linear-gradient(160deg,#0808071a,#16120c52 70%,#09080760)}
+body:has(#safeRoom:not([hidden]))::after{opacity:.08}
+body:has(#safeRoom:not([hidden])) [data-yms-field]{opacity:1;transition:opacity .8s ease}
+.safe .hearth{width:200px;height:125px;position:relative;opacity:1;transform:none}
+.safe .hearth .orb{left:15%;top:6%;width:70%;height:80%;background:radial-gradient(ellipse,#e4be7540 0%,#c5954920 23%,#8e694e10 52%,transparent 74%);box-shadow:0 0 86px 25px #b08b501a;filter:blur(19px);animation:pulse 12s ease-in-out infinite alternate}
+.safe .scene-caption h1{font-size:28px;font-weight:400;letter-spacing:.5px;color:#e1d7c0}
+.safe .progress-control{color:#c7bcaa}
+body:has(#dungeon:not([hidden])){background:#0a0e12}
+body:has(#dungeon:not([hidden])) [data-yms-field]{opacity:0;transition:opacity .65s ease}
+body:has(#dungeon:not([hidden]))::before{background:radial-gradient(ellipse at 30% 25%,#3d495258 0%,#1c252a7a 32%,#070a0dde 83%),linear-gradient(153deg,#28343c,#0a1117 65%,#05080b)}
+body:has(#dungeon:not([hidden]))::after{background:url(table.webp) repeat;background-size:185px;opacity:.21;mix-blend-mode:soft-light}
+body:has(#dungeon:not([hidden])) .dungeon-title{color:#abb6bf}
+body:has(#dungeon:not([hidden])) .die .name{color:#c3c6c6}
+body:has(#dungeon:not([hidden])) .scene::before{content:"";position:absolute;inset:5% -8px 0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 46% 47%,#66747b0b,transparent 74%);border-radius:44%}
+@media(max-height:740px) and (max-width:539px){.safe .hearth{width:130px;height:70px}.safe .scene-caption h1{font-size:24px}}
+.die.dungeon.omen .name{text-decoration:none;color:#b4a08c;opacity:.64}
+.die.dungeon.omen .cube{opacity:.38;filter:grayscale(.4);transform:translate(var(--drift-x,0px),var(--drift-y,0px)) rotate(var(--rest,0deg)) scale(.9)}

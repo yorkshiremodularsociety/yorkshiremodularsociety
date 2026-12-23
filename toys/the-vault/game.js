@@ -1,30 +1,36 @@
 'use strict';
 const $=id=>document.getElementById(id),pick=a=>a[Math.floor(Math.random()*a.length)],N=6;
 const roles={
- blade:{name:'Fighter',c:'#dfa89d',ink:'#663d35',path:'M7 25 24 8 28 4 27 10 10 27M6 20l7 7M5 29l4-4M21 7l5 5'},
- ward:{name:'Cleric',c:'#aabfcd',ink:'#344b5a',path:'M16 3v26M8 11h16M12 4h8M10 28h12M6 11l2-4 2 4-2 4ZM22 11l2-4 2 4-2 4Z'},
- rune:{name:'Wizard',c:'#c9b8e4',ink:'#554365',path:'M5 25h22L18 5l-5 11-4 2Zm3-4 15 2M20 13l3-2m-2 6 5-1'},
- lantern:{name:'Champion',c:'#e2d2a0',ink:'#635025',path:'M5 11 11 15 16 5 21 15 27 11l-3 14H8Z M8 21h16M12 25v3m8-3v3'},
- key:{name:'Thief',c:'#a7d9cf',ink:'#28584e',path:'M19 14a6.5 6.5 0 1 0-9-9 6.5 6.5 0 0 0 9 9Zm0 0L28 23m-4-4-4 4m1-7-3 3'},
- echo:{name:'Bard',c:'#b0d7ad',ink:'#365c38',path:'M10 10v14c-5-2-6 5-1 5l4-2V12l11-4v12c-5-2-6 5-1 5l4-2V4Z'},
+ blade:{name:'Oscillator',c:'#dfa89d',ink:'#663d35',path:'M3 16Q6 4 10 16T18 16T26 16L29 16'},
+ ward:{name:'Filter',c:'#aabfcd',ink:'#344b5a',path:'M4 6v21h25M6 10h10q4 0 6 7l5 9'},
+ rune:{name:'Envelope',c:'#c9b8e4',ink:'#554365',path:'M3 26 9 5l7 11h7l6 10M3 29h26'},
+ lantern:{name:'Modulator',c:'#e2d2a0',ink:'#635025',path:'M3 16Q8 4 13 16T23 16 29 16M5 26 27 6M24 6h3v4'},
+ key:{name:'Patcher',c:'#a7d9cf',ink:'#28584e',path:'M5 5h7v7H5ZM20 20h7v7h-7ZM9 12v7q0 5 5 5h6'},
+ echo:{name:'Sampler',c:'#b0d7ad',ink:'#365c38',path:'M3 6h26v20H3ZM6 16h3v-6h4v12h4v-8h4v4h5'},
+ res:{name:'Resonator',c:'#d2b3c4',ink:'#624355',path:'M3 16Q6 2 9 16T15 16T21 16T27 16M3 26h26'},
+ vca:{name:'VCA',c:'#c8c29e',ink:'#5e5832',path:'M4 5v22l23-11ZM9 16h11M17 13l3 3-3 3'},
+ wait:{name:'Delay',c:'#a4c4c8',ink:'#37575a',path:'M4 11a4 4 0 1 0 0-.1M12 18a3.5 3.5 0 1 0 0-.1M21 25a3 3 0 1 0 0-.1M7 13l5 4m6 4 4 3'},
 };
-const dragonPath='M6 25 11 17 5 10l8 4 4-9 2 8 8-6-3 10 3 5-7-3-5 5-2 5-3-7-4 3Zm10-10 4 1';
+const feedbackPath='M6 15a10 10 0 1 1 4 9M6 15V6m0 9h9M12 13l4 7 4-7 4 7';
 const threats={
- fang:{name:'Goblin',role:'blade',c:roles.blade.c,ink:roles.blade.ink,desc:'Fighter',path:'M4 8 12 12 16 7l4 5 8-4-4 15-8 6-8-6Z M9 17l4 1m6 0 4-1M11 23l5 2 5-2'},
- stone:{name:'Skeleton',role:'ward',c:roles.ward.c,ink:roles.ward.ink,desc:'Cleric',path:'M16 4C9 4 5 9 5 16v6l5 1v5h12v-5l5-1v-6C27 9 23 4 16 4ZM9 15h4v4H9Zm10 0h4v4h-4ZM14 22l2-3 2 3m-5 2v4m6-4v4'},
- veil:{name:'Ooze',role:'rune',c:roles.rune.c,ink:roles.rune.ink,desc:'Wizard',path:'M3 25 6 18 9 17 11 10 17 5 22 10 24 17 28 21l1 6H3ZM11 20h2m7 0h2M14 24l4-1'},
- rift:{name:'Dragon',role:'dragon',c:'#dfab88',ink:'#5e3824',desc:'3 different heroes',path:dragonPath},
- omen:{name:'Dragon omen',role:'dragon',c:'#b49b83',ink:'#5e3824',desc:'To the lair',path:dragonPath},
- cache:{name:'Treasure',role:'key',c:roles.key.c,ink:roles.key.ink,desc:'Thief',path:'M5 13h22v13H5Zm0 0 3-7h16l3 7M5 18h22M14 16h4v5h-4Z'},
- spring:{name:'Potion',role:'echo',c:roles.echo.c,ink:roles.echo.ink,desc:'Restore a hero',path:'M12 4h8v7l5 5c4 5 0 12-9 12S3 21 7 16l5-5ZM9 19h14M11 4h10'},
+ fang:{name:'Hush',role:'blade',c:roles.blade.c,ink:roles.blade.ink,desc:'Oscillator',path:'M4 16h24M6 13v6m20-6v6M13 10l6 12M13 22l6-12'},
+ stone:{name:'Noise',role:'ward',c:roles.ward.c,ink:roles.ward.ink,desc:'Filter',path:'M3 17 6 7 9 26 12 11 15 21 18 4 21 28 24 9 29 16'},
+ veil:{name:'Drone',role:'rune',c:roles.rune.c,ink:roles.rune.ink,desc:'Envelope',path:'M3 10Q9 4 16 10T29 10M3 16Q9 10 16 16T29 16M3 22Q9 16 16 22T29 22'},
+ rift:{name:'The Feedback',role:'dragon',c:'#dfab88',ink:'#5e3824',desc:'3 different modules',path:feedbackPath},
+ omen:{name:'Feedback omen',role:'dragon',c:'#b49b83',ink:'#5e3824',desc:'Feeds the loop',path:feedbackPath},
+ cache:{name:'Relic',role:'key',c:roles.key.c,ink:roles.key.ink,desc:'Patcher',path:'M6 6h20v20H6ZM10 10h4v4h-4Zm8 8h4v4h-4ZM14 12h6v6'},
+ spring:{name:'Charge',role:'echo',c:roles.echo.c,ink:roles.echo.ink,desc:'Restore a module',path:'M10 4h12v4h4v20H6V8h4ZM18 10l-6 7h6l-3 9'},
 };
 const mats={
- quartz:{name:'Quartz',cost:0,c:'#cfd4de',tier:1,sides:6,deck:['blade','ward','rune','lantern','key','echo'],desc:'One of each hero.'},
- moss:{name:'Moss',cost:4,c:'#a8ccad',tier:2,sides:8,deck:['blade','ward','ward','rune','echo','echo','key','lantern'],desc:'Two Clerics and two Bards. Recovery and defence.'},
- ember:{name:'Ember',cost:8,c:'#e7a48e',tier:2,sides:8,deck:['blade','blade','blade','ward','rune','key','lantern','lantern'],desc:'Three Fighters and two Champions.'},
- opal:{name:'Opal',cost:10,c:'#b8ccff',tier:3,sides:10,deck:['rune','rune','rune','rune','ward','key','key','lantern','lantern','echo'],desc:'Four Wizards, two Thieves, two Champions.'},
- obsidian:{name:'Obsidian',cost:15,c:'#c0afd9',tier:4,sides:12,deck:['ward','ward','ward','ward','blade','blade','rune','rune','lantern','lantern','key','echo'],desc:'Four Clerics, two Fighters, two Wizards.'},
- aether:{name:'Aether',cost:24,c:'#e1d8af',tier:5,sides:20,deck:['lantern','lantern','lantern','lantern','lantern','lantern','lantern','lantern','key','key','key','key','echo','echo','echo','blade','blade','ward','ward','rune'],desc:'Eight Champions. A rare, versatile die.'}
+ quartz:{name:'Balanced',cost:0,c:'#cfd4de',tier:1,sides:6,deck:['blade','ward','rune','lantern','key','echo'],desc:'One of each starter module.'},
+ moss:{name:'Recovery',cost:4,c:'#a8ccad',tier:2,sides:8,deck:['blade','ward','ward','rune','echo','echo','key','lantern'],desc:'2 Filters, 2 Samplers.'},
+ ember:{name:'Oscillation',cost:8,c:'#e7a48e',tier:2,sides:8,deck:['blade','blade','blade','ward','rune','key','lantern','lantern'],desc:'3 Oscillators, 2 Modulators.'},
+ opal:{name:'Contour',cost:10,c:'#b8ccff',tier:3,sides:10,deck:['rune','rune','rune','rune','ward','key','key','lantern','lantern','echo'],desc:'4 Envelopes, 2 Patchers, 2 Modulators.'},
+ obsidian:{name:'Spectral',cost:15,c:'#c0afd9',tier:4,sides:12,deck:['ward','ward','ward','ward','blade','blade','rune','rune','lantern','lantern','key','echo'],desc:'4 Filters, 2 Oscillators, 2 Envelopes.'},
+ aether:{name:'Modulation',cost:24,c:'#e1d8af',tier:5,sides:20,deck:['lantern','lantern','lantern','lantern','lantern','lantern','lantern','lantern','key','key','key','key','echo','echo','echo','blade','blade','ward','ward','rune'],desc:'8 Modulators, 4 Patchers.'},
+ resonance:{name:'Resonance',cost:5,level:2,c:'#d2b3c4',tier:2,sides:8,deck:['res','res','blade','ward','rune','lantern','key','echo'],desc:'2 Resonators. Sweep all Hush or Drone.'},
+ amplifier:{name:'Amplification',cost:9,level:4,c:'#c8c29e',tier:3,sides:10,deck:['vca','vca','ward','ward','rune','blade','lantern','key','echo','echo'],desc:'2 VCAs. Sweep all Noise or Drone.'},
+ delayline:{name:'Delay line',cost:12,level:5,c:'#a4c4c8',tier:4,sides:12,deck:['wait','wait','wait','echo','echo','blade','ward','rune','lantern','lantern','key','key'],desc:'3 Delays. Recall two spent modules.'}
 };
 const sets={
  metallic:{name:'Metallic',light:'#b3b9c1',mid:'#7b818b',dark:'#414650',edge:'#282f39',shine:'#d9dde0',ink:'#181d26',label:'Brushed titanium'},
@@ -32,28 +38,54 @@ const sets={
  glass:{name:'Glass',light:'#c3e9ee',mid:'#689aa9',dark:'#27454f',edge:'#15303a',shine:'#e4ffff',ink:'#e9f9f6',label:'Smoky sea glass'},
  amethyst:{name:'Amethyst',light:'#cfb3e0',mid:'#977da9',dark:'#4c355d',edge:'#30223d',shine:'#e8d2f9',ink:'#efe4f6',label:'Polished violet crystal'},
  holo:{name:'Holographic',light:'#ccf6ed',mid:'#c8b0e8',dark:'#8caad7',edge:'#6459a0',shine:'#fff0c3',ink:'#302a55',label:'Reach depth 5'},
- neon:{name:'Neon',light:'#344743',mid:'#142b29',dark:'#071c19',edge:'#03100e',shine:'#4dfcac',ink:'#9dffb6',label:'Defeat a dragon'}
+ neon:{name:'Neon',light:'#344743',mid:'#142b29',dark:'#071c19',edge:'#03100e',shine:'#4dfcac',ink:'#9dffb6',label:'Defeat the Feedback'},
+ copper:{name:'Patina',light:'#dfb98a',mid:'#976b43',dark:'#4d392d',edge:'#2b2923',shine:'#e6d1a2',ink:'#212622',label:'Level 6'},
+ onyx:{name:'Onyx',light:'#827c84',mid:'#39343e',dark:'#17171d',edge:'#08090d',shine:'#ded8e8',ink:'#dad6e0',label:'Level 7'}
 };
 const dungeonSet={light:'#5c555f',mid:'#352f38',dark:'#17141c',edge:'#0b0910',shine:'#938593',ink:'#dfe0e4'};
 const realmNames=['THE OUTER VAULT','THE SUNKEN HALL','THE VEIL','THE QUIET BELOW','THE DEEP'];
-const fresh=()=>({bank:0,best:0,loadout:Array(N).fill('quartz'),run:null,last:'',track:0,set:'metallic',dragons:0});
+const routes={
+ outer:{name:'The Outer Vault',level:1,extra:0,bonus:0,desc:'The original passage.'},
+ resonant:{name:'The Resonant Hall',level:3,extra:1,bonus:1,desc:'+1 dungeon die · +1 echo per cleared chamber'},
+ self:{name:'Self-oscillation',level:5,extra:2,bonus:2,desc:'+2 dungeon dice · +2 echoes per cleared chamber'}
+};
+const milestones=[
+ {level:2,name:'Resonator',desc:'Resonance D8'},
+ {level:3,name:'The Resonant Hall',desc:'A deeper route'},
+ {level:4,name:'VCA',desc:'Amplification D10'},
+ {level:5,name:'Delay + Self-oscillation',desc:'Delay line D12 and a new route'},
+ {level:6,name:'Patina',desc:'Dice finish'},
+ {level:7,name:'Onyx',desc:'Dice finish'}
+];
+const thresholds=[0,18,45,85,140,210,300];
+function levelAt(xp){let l=1;while(l<100&&xp>=threshold(l+1))l++;return l}
+function threshold(l){if(l<=thresholds.length)return thresholds[l-1]||0;let k=l-7;return 300+100*k+15*k*(k-1)}
+const level=()=>levelAt(p.xp);
+const fresh=()=>({bank:0,best:0,loadout:Array(N).fill('quartz'),owned:Array.from({length:N},()=>['quartz']),xp:0,runs:0,cleared:0,route:'outer',run:null,last:'',track:0,set:'metallic',dragons:0});
 let p=fresh(),selected=new Set(),restoreTarget=null,busy=false,entered=false,forgeIndex=0,musicOn=false;
-function load(){try{const raw=localStorage.getItem('yms-vault-party-v1');let d=JSON.parse(raw);if(d&&d.loadout?.length===N&&d.loadout.every(t=>mats[t])&&Number.isFinite(d.bank)){p={...fresh(),...d};return}
-const old=JSON.parse(localStorage.getItem('yms-vault-depth-v1'));if(old&&Array.isArray(old.loadout)){p.bank=Math.max(0,Number(old.bank)||0)+(old.run?.phase==='cleared'?Math.max(0,Number(old.run.found)||0):0);p.best=Math.max(0,Number(old.best)||0);p.track=Number(old.track)||0;p.loadout=Array.from({length:N},(_,i)=>mats[old.loadout[i]]?old.loadout[i]:'quartz');}}catch(_){}}
+function load(){try{const raw=localStorage.getItem('yms-vault-party-v1');let d=JSON.parse(raw);if(d&&d.loadout?.length===N&&d.loadout.every(t=>mats[t])&&Number.isFinite(d.bank)){p={...fresh(),...d};if(!Number.isFinite(d.xp))p.xp=Math.max(0,Math.min(160,(d.best||0)*6+(d.dragons||0)*12));return}
+const old=JSON.parse(localStorage.getItem('yms-vault-depth-v1'));if(old&&Array.isArray(old.loadout)){p.bank=Math.max(0,Number(old.bank)||0)+(old.run?.phase==='cleared'?Math.max(0,Number(old.run.found)||0):0);p.best=Math.max(0,Number(old.best)||0);p.track=Number(old.track)||0;p.loadout=Array.from({length:N},(_,i)=>mats[old.loadout[i]]?old.loadout[i]:'quartz');p.xp=p.best*6;}}catch(_){}}
 function save(){try{localStorage.setItem('yms-vault-party-v1',JSON.stringify(p))}catch(_){}}
-load();if(!sets[p.set])p.set='metallic';if(p.run){p.run.omen=p.run.omen||0;}save();
+load();if(!sets[p.set])p.set='metallic';
+p.xp=Math.max(0,Math.floor(Number(p.xp)||0));p.runs=Math.max(0,Number(p.runs)||0);p.cleared=Math.max(0,Number(p.cleared)||0);
+p.owned=Array.from({length:N},(_,i)=>[...new Set(['quartz',p.loadout[i],...(Array.isArray(p.owned?.[i])?p.owned[i].filter(k=>mats[k]):[])])]);
+if(!routes[p.route]||routes[p.route].level>level())p.route='outer';
+if(p.run){p.run.omen=p.run.omen||0;p.run.route=routes[p.run.route]?p.run.route:'outer';p.run.floors=Math.max(0,Number(p.run.floors??(p.run.depth-1+(p.run.bonus?1:0)))||0);p.run.feedback=Math.max(0,Number(p.run.feedback)||0);}
+save();
 function rollParty(material){return {material,role:pick(mats[material].deck),spent:false}}
-function rollDungeon(r){let n=Math.min(7,3+Math.floor((r.depth-1)/2)),pool=['fang','stone','veil','cache','spring','rift'];let ds=[];for(let i=0;i<n;i++){let kind=pick(pool);if(kind==='rift'){r.omen++;if(r.omen===3){r.omen=0;ds.push({kind:'rift',resolved:false})}else ds.push({kind:'omen',resolved:true})}else ds.push({kind,resolved:false})}return ds}
-function newRun(){let r={depth:1,found:0,party:p.loadout.map(rollParty),dungeon:[],omen:0,bonus:false,log:''};r.dungeon=rollDungeon(r);return r}
+function rollDungeon(r){let n=Math.min(7,3+(routes[r.route]?.extra||0)+Math.floor((r.depth-1)/2)),pool=['fang','stone','veil','cache','spring','rift'];let ds=[];for(let i=0;i<n;i++){let kind=pick(pool);if(kind==='rift'){r.omen++;if(r.omen===3){r.omen=0;ds.push({kind:'rift',resolved:false})}else ds.push({kind:'omen',resolved:true})}else ds.push({kind,resolved:false})}return ds}
+function newRun(){let r={depth:1,found:0,floors:0,feedback:0,route:p.route,party:p.loadout.map(rollParty),dungeon:[],omen:0,bonus:false,log:''};r.dungeon=rollDungeon(r);return r}
 function isThreat(d){return !['cache','spring','omen'].includes(d.kind)}
 function normalThreats(){return p.run?.dungeon.filter(x=>isThreat(x)&&x.kind!=='rift'&&!x.resolved).length||0}
 function unresolved(){return p.run?.dungeon.filter(x=>isThreat(x)&&!x.resolved).length||0}
 function ready(){return !!p.run&&unresolved()===0}
 function available(){return p.run?.party.filter(x=>!x.spent).length||0}
 function spentCount(){return p.run?.party.filter(x=>x.spent).length||0}
-function awardFloor(){if(p.run&&ready()&&!p.run.bonus){let r=p.run;r.bonus=true;r.found+=1+Math.floor(r.depth/2);p.best=Math.max(p.best,r.depth);r.log=r.log?r.log+' · clear':'Clear';if(r.depth===5&&p.best===5&&!p.holoNotice){p.holoNotice=true;r.log+=' · Holographic set unlocked'}}}
+function awardFloor(){if(p.run&&ready()&&!p.run.bonus){let r=p.run;r.bonus=true;r.floors=(r.floors||0)+1;r.found+=1+Math.floor(r.depth/2)+(routes[r.route]?.bonus||0);p.best=Math.max(p.best,r.depth);r.log=r.log?r.log+' · clear':'Clear';if(r.depth===5&&p.best===5&&!p.holoNotice){p.holoNotice=true;r.log+=' · Holographic set unlocked'}}}
 const selectedParty=()=>[...selected].filter(i=>!p.run.party[i].spent);
-function spendFor(kind){if(!p.run)return null;let ids=selectedParty();if(!ids.length)return null;if(kind==='rift'){if(normalThreats()||ids.length!==3||new Set(ids.map(i=>p.run.party[i].role)).size!==3)return null;return ids}const req=threats[kind].role;let matched=ids.find(i=>p.run.party[i].role===req||(isThreat({kind})&&p.run.party[i].role==='lantern'));if(matched!==undefined)return[matched];return ids.length>=2?ids.slice(0,2):null}
+function canSweep(role,kind){return role===threats[kind].role&&['fang','stone','veil','cache'].includes(kind)||(role==='res'&&['fang','veil'].includes(kind))||(role==='vca'&&['stone','veil'].includes(kind))}
+function spendFor(kind){if(!p.run)return null;let ids=selectedParty();if(!ids.length)return null;if(kind==='rift'){if(normalThreats()||ids.length!==3||new Set(ids.map(i=>p.run.party[i].role)).size!==3)return null;return ids}
+let match=ids.find(i=>canSweep(p.run.party[i].role,kind));if(match!==undefined)return[match];let wild=ids.find(i=>isThreat({kind})&&p.run.party[i].role==='lantern');if(wild!==undefined)return[wild];return ids.length>=2?ids.slice(0,2):null}
 function glyph(path){return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+path+'"/></svg>'}
 let serial=0;
 function rngFor(seed){let a=(seed+1)*2654435761>>>0;return ()=>{a^=a<<13;a^=a>>>17;a^=a<<5;return (a>>>0)/4294967296}}
@@ -95,42 +127,42 @@ function cubeEl(role,path,mat,skinName=null,side=null,seed=1){let box=document.c
  '<clipPath id="'+id+'clip"><path d="'+form.outline+'"/></clipPath><linearGradient id="'+id+'rim" x1=".12" y1="0" x2=".85" y2="1"><stop stop-color="'+skin.shine+'" stop-opacity=".83"/><stop offset=".45" stop-color="'+skin.light+'" stop-opacity=".22"/><stop offset="1" stop-color="'+skin.edge+'" stop-opacity=".78"/></linearGradient><radialGradient id="'+id+'spec" cx=".33" cy=".20" r=".85"><stop stop-color="'+skin.shine+'" stop-opacity=".24"/><stop offset=".5" stop-color="'+skin.shine+'" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient></defs><path d="'+form.outline+'" fill="'+skin.edge+'" stroke="'+skin.edge+'" stroke-width="1.6" stroke-linejoin="round"/><path d="'+form.top+'" fill="url(#'+id+'b)" stroke="'+skin.light+'" stroke-width=".55"/><path d="'+form.side+'" fill="url(#'+id+'c)" stroke="'+skin.edge+'" stroke-width=".7"/><path d="'+form.front+'" fill="url(#'+id+'a)" stroke="'+skin.dark+'" stroke-width=".65"/><g clip-path="url(#'+id+'clip)">'+surface+veins+spec+flecks+scrapes+chip+'<path d="'+form.front+'" fill="url(#'+id+'spec)"/></g><path d="'+form.bevel+'" fill="none" stroke="url(#'+id+'rim)" stroke-width="1.5"/><path d="'+form.mark+'" stroke="'+skin.shine+'" stroke-width=".9" stroke-linecap="round" stroke-opacity=".6"/></svg>';
  box.append(art);let g=document.createElement('span');g.className='glyph';g.innerHTML=glyph(path);box.append(g);return box}
 function style(el,role,mat){el.style.setProperty('--glyph',role.c);el.style.setProperty('--rim',mat?.c||role.c)}
-function partyDie(d,i,camp){let mat=mats[d.material],role=camp?{name:mat.name,c:mat.c,path:'M16 4 27 10v12l-11 6-11-6V10Z M16 4v24M5 10l11 6 11-6'}:roles[d.role];let b=document.createElement('button');b.className='die tier'+mat.tier+(selected.has(i)?' chosen':'')+(d.spent?' spent':'');if(d.spent&&restoreTarget!==null)b.classList.add('recover');style(b,role,mat);placeDie(b,i,camp);b.append(cubeEl(role,role.path,mat,null,null,1+i));let name=document.createElement('span');name.className='name';name.textContent=camp?'D'+mat.sides:role.name;b.append(name);if(camp||mat.name!=='Quartz'){let s=document.createElement('span');s.className='material-name';s.textContent=mat.name;b.append(s)}
-b.setAttribute('aria-label',camp?'Attune '+mat.name+' die '+(i+1):role.name+' companion '+(i+1)+(d.spent?', exhausted':''));if(!camp)b.setAttribute('aria-pressed',String(selected.has(i)));
+function partyDie(d,i,camp){let mat=mats[d.material],role=camp?{name:mat.name,c:mat.c,path:'M16 4 27 10v12l-11 6-11-6V10Z M16 4v24M5 10l11 6 11-6'}:roles[d.role];let b=document.createElement('button');b.className='die tier'+mat.tier+(selected.has(i)?' chosen':'')+(d.spent?' spent':'');if(d.spent&&restoreTarget!==null)b.classList.add('recover');style(b,role,mat);placeDie(b,i,camp);b.append(cubeEl(role,role.path,mat,null,null,1+i));let name=document.createElement('span');name.className='name';name.textContent=camp?'D'+mat.sides:role.name;b.append(name);if(camp||d.material!=='quartz'){let s=document.createElement('span');s.className='material-name';s.textContent=mat.name;b.append(s)}
+b.setAttribute('aria-label',camp?'Patch slot '+(i+1)+', '+mat.name+' die':role.name+' module '+(i+1)+(d.spent?', exhausted':''));if(!camp)b.setAttribute('aria-pressed',String(selected.has(i)));
 b.disabled=busy||(!camp&&d.spent&&restoreTarget===null&&!canRecallSelected());
 b.onclick=()=>camp?showForge(i):partyTap(i);return b}
-function canRecallSelected(){return !!p.run&&selectedParty().length===1&&p.run.party[selectedParty()[0]].role==='echo'}
-function dungeonDie(d,i){let role=threats[d.kind],b=document.createElement('button');b.className='die dungeon'+(d.resolved?' resolved':'');style(b,role,null);placeDie(b,i,false,true);b.append(cubeEl(role,role.path,null,null,null,20+i+(p.run?.depth||1)*7));let name=document.createElement('span');name.className='name';name.textContent=role.name;b.append(name);let small=document.createElement('span');small.className='material-name';small.textContent=d.kind==='omen'?'to lair':d.resolved?'resolved':role.desc;b.append(small);b.disabled=busy||d.resolved;
+function canRecallSelected(){return !!p.run&&selectedParty().length===1&&p.run.party[selectedParty()[0]].role==='echo'||!!p.run&&selectedParty().length===1&&p.run.party[selectedParty()[0]].role==='wait'}
+function dungeonDie(d,i){let role=threats[d.kind],b=document.createElement('button');b.className='die dungeon'+(d.resolved?' resolved':'')+(d.kind==='omen'?' omen':'');style(b,role,null);placeDie(b,i,false,true);b.append(cubeEl(role,role.path,null,null,null,20+i+(p.run?.depth||1)*7));let name=document.createElement('span');name.className='name';name.textContent=role.name;b.append(name);let small=document.createElement('span');small.className='material-name';small.textContent=d.kind==='omen'?'to loop':d.resolved?'resolved':role.desc;b.append(small);b.disabled=busy||d.resolved;
 let can=!d.resolved&&((isThreat(d)&&spendFor(d.kind))||(!isThreat(d)&&ready()&&(d.kind==='spring'&&spentCount()||d.kind==='cache'&&spendFor('cache'))));if(can)b.classList.add('target');if(restoreTarget===i)b.classList.add('chosen');
 b.setAttribute('aria-label',role.name+' dungeon die '+(i+1)+(d.resolved?', resolved':', '+role.desc));b.onclick=()=>dungeonTap(i);return b}
 function renderDice(){const camp=!p.run,party=camp?p.loadout.map(material=>({material,spent:false})):p.run.party;$('partyDice').replaceChildren(...party.map((d,i)=>partyDie(d,i,camp)));if(p.run)$('dungeonDice').replaceChildren(...p.run.dungeon.map(dungeonDie));else $('dungeonDice').replaceChildren()}
 function btn(id,label,sub='',disabled=false,hide=false){let b=$(id);b.hidden=hide;b.disabled=disabled;b.replaceChildren(document.createTextNode(label));if(sub){let s=document.createElement('small');s.textContent=sub;b.append(s)}}
 function renderActions(){let r=p.run,camp=!r;$('bank').textContent=p.bank;$('foundStat').hidden=camp;$('found').textContent=r?.found||0;$('depth').textContent=camp?(p.best?String(p.best).padStart(2,'0'):'—'):String(r.depth).padStart(2,'0');$('depthLabel').textContent='';$('lairStat').hidden=camp||(!(r.omen||0)&&!r.dungeon.some(x=>x.kind==='rift'&&!x.resolved));$('lair').textContent=r?.dungeon.some(x=>x.kind==='rift'&&!x.resolved)?'AWAKE':(r?.omen||0)+'/3';$('setsBtn').hidden=!camp;$('setsBtn').textContent=sets[p.set].name.toUpperCase()+' SET';
 $('safeRoom').hidden=!camp;$('dungeon').hidden=camp;
-$('deckLabel').textContent=camp?'Party':'Heroes';$('deckDetail').textContent='';$('note').textContent=camp?(p.last||''):r.log;
+$('deckLabel').textContent=camp?'Slots':'Modules';$('deckDetail').textContent='';$('note').textContent=camp?(p.last||''):r.log;
 if(camp){$('hint').textContent='';btn('primary','DESCEND','',busy);btn('secondary','','',true,true);return}
-let remaining=unresolved(),done=remaining===0;$('realm').textContent=realmNames[Math.min(4,Math.floor((r.depth-1)/3))];$('roomTitle').textContent=done?'Clear':'The deep';$('roomHint').hidden=true;
-if(restoreTarget!==null)$('hint').textContent='Restore a hero';
-else if(canRecallSelected()&&spentCount())$('hint').textContent='Recall a hero';
+let remaining=unresolved(),done=remaining===0;$('realm').textContent=realmNames[Math.min(4,Math.floor((r.depth-1)/3))];$('roomTitle').textContent=done?'Clear':routes[r.route]?.name||'The deep';$('roomHint').hidden=true;
+if(restoreTarget!==null)$('hint').textContent='Restore a module';
+else if(canRecallSelected()&&spentCount())$('hint').textContent='Recall a module';
 else if(selectedParty().length)$('hint').textContent=selectedParty().map(i=>roles[r.party[i].role].name).join(' + ');
 else if(done)$('hint').textContent='';
 else $('hint').textContent='';
 btn('primary','DEEPER','',busy||!done||available()===0);
 btn('secondary',done?'RETURN':'WITHDRAW','',busy);
 }
-function render(){renderDice();renderActions()}
+function render(){renderDice();renderActions();updateProgress()}
 function animate(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
 function partyTap(i){let r=p.run,d=r?.party[i];if(!r||busy||!d)return;
 if(d.spent&&(restoreTarget!==null||canRecallSelected())){
- if(restoreTarget!==null){r.dungeon[restoreTarget].resolved=true;r.log='Hero restored';restoreTarget=null;}else{let e=selectedParty()[0];r.party[e].spent=true;r.log='Hero recalled';}
+ if(restoreTarget!==null){r.dungeon[restoreTarget].resolved=true;r.log='Module restored';restoreTarget=null;}else{let e=selectedParty()[0],double=r.party[e].role==='wait';let second=double?r.party.findIndex((x,j)=>x.spent&&j!==i&&j!==e):-1;r.party[e].spent=true;if(second>=0)r.party[second]=rollParty(r.party[second].material);r.log=second>=0?'Two modules recalled':'Module recalled';}
  r.party[i]=rollParty(d.material);selected.clear();save();render();return;}
 if(d.spent)return;restoreTarget=null;if(selected.has(i))selected.delete(i);else{if(selected.size>=3)selected.delete([...selected][0]);selected.add(i)}render()}
-async function dungeonTap(i){let r=p.run,d=r?.dungeon[i];if(!r||busy||!d||d.resolved)return;if(d.kind==='rift'&&normalThreats()){r.log='Ordinary monsters first';renderActions();return}if(!isThreat(d)&&!ready()){r.log='Monsters first';renderActions();return}
-if(d.kind==='spring'){if(!spentCount()){r.log='No spent heroes';renderActions();return}selected.clear();restoreTarget=i;render();return}
-let cost=spendFor(d.kind);if(!cost){r.log=d.kind==='rift'?'3 different heroes':d.kind==='cache'?'Thief or two heroes':threats[d.kind].desc+', Champion or two heroes';renderActions();return}
-let sweep=cost.length===1&&r.party[cost[0]].role===threats[d.kind].role&&['fang','stone','veil','cache'].includes(d.kind);
+async function dungeonTap(i){let r=p.run,d=r?.dungeon[i];if(!r||busy||!d||d.resolved)return;if(d.kind==='rift'&&normalThreats()){r.log='Clear the creatures first';renderActions();return}if(!isThreat(d)&&!ready()){r.log='Creatures first';renderActions();return}
+if(d.kind==='spring'){if(!spentCount()){r.log='No spent modules';renderActions();return}selected.clear();restoreTarget=i;render();return}
+let cost=spendFor(d.kind);if(!cost){r.log=d.kind==='rift'?'3 different modules':d.kind==='cache'?'Patcher or two modules':threats[d.kind].desc+', Modulator or two modules';renderActions();return}
+let sweep=cost.length===1&&canSweep(r.party[cost[0]].role,d.kind);
 let cleared=sweep?r.dungeon.filter(x=>x.kind===d.kind&&!x.resolved):[d];await impactDice(cost,cleared.map(x=>r.dungeon.indexOf(x)),d.kind);cost.forEach(j=>r.party[j].spent=true);cleared.forEach(x=>x.resolved=true);selected.clear();restoreTarget=null;
-let points=(d.kind==='cache'?3:d.kind==='rift'?5:1)*cleared.length;r.found+=points;if(d.kind==='rift'){p.dragons=(p.dragons||0)+1;r.log='Dragon defeated · +'+points+' echoes'+(p.dragons===1?' · Neon set unlocked':'');}else r.log='+'+points+' '+(points===1?'echo':'echoes')+(cleared.length>1?' · '+cleared.length+' cleared':d.kind==='cache'?' · treasure opened':'');awardFloor();save();render()
+let points=(d.kind==='cache'?3:d.kind==='rift'?5:1)*cleared.length;r.found+=points;if(d.kind==='rift'){p.dragons=(p.dragons||0)+1;r.feedback=(r.feedback||0)+1;r.log='Feedback broken · +'+points+' echoes'+(p.dragons===1?' · Neon set unlocked':'');}else r.log='+'+points+' '+(points===1?'echo':'echoes')+(cleared.length>1?' · '+cleared.length+' cleared':d.kind==='cache'?' · relic opened':'');awardFloor();save();render()
 }
 async function impactDice(heroes,enemies,kind){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -184,20 +216,34 @@ function rollSolid(el,face,pool,i){
  return duration+delay;
 }
 async function animateDice(includeParty){
- busy=true;render();let dungeon=[...$('dungeonDice').children],party=[...$('partyDice').children],pool=Object.values(threats).filter(x=>x.name!=='Dragon omen');
+ busy=true;render();let dungeon=[...$('dungeonDice').children],party=[...$('partyDice').children],pool=Object.values(threats).filter(x=>x.name!=='Feedback omen');
  let time=0;dungeon.forEach((el,i)=>time=Math.max(time,rollSolid(el,threats[p.run.dungeon[i].kind],pool,i)));
  if(includeParty)party.forEach((el,i)=>{let d=p.run.party[i];time=Math.max(time,rollSolid(el,roles[d.role],mats[d.material].deck.map(k=>roles[k]),i))});
  try{await new Promise(r=>setTimeout(r,time+55))}finally{busy=false;render()}
 }
 async function descend(){if(!entered||busy||p.run)return;p.run=newRun();p.last='';selected.clear();restoreTarget=null;awardFloor();save();await animateDice(true)}
 async function deeper(){let r=p.run;if(!r||!ready()||busy||!available())return;r.depth++;r.dungeon=rollDungeon(r);r.bonus=false;r.log='';if(r.depth>=5&&!p.holoUnlocked&&p.best<5){p.holoUnlocked=true;p.holoNotice=true;r.log='Holographic set unlocked.'}selected.clear();restoreTarget=null;awardFloor();save();await animateDice(false)}
-function returnCamp(){let r=p.run;if(!r||busy)return;if(!ready()&&r.found>0&&!confirm('Leave '+r.found+' echoes behind?'))return;let gained=ready()?r.found:0;p.bank+=gained;p.last=gained?'+'+gained+' echoes':'';p.run=null;selected.clear();restoreTarget=null;save();render();animate($('scene'),'arrive')}
-function showForge(i){if(p.run||busy)return;forgeIndex=i;let cur=p.loadout[i];$('forgeIndex').textContent=i+1;$('forgeTitle').textContent=mats[cur].name+' · D'+mats[cur].sides;let host=$('materials');host.replaceChildren();Object.entries(mats).filter(([k])=>k!=='quartz').forEach(([key,m])=>{let b=document.createElement('button');b.className='material';b.style.setProperty('--colour',m.c);b.disabled=cur===key||p.bank<m.cost;b.innerHTML='<span class="gem">D'+m.sides+'</span><span class="words"><strong>'+m.name+' · D'+m.sides+'</strong><small>'+m.desc+'</small></span><span class="price">'+(cur===key?'CURRENT':m.cost+' ◇')+'</span>';b.onclick=()=>{if(p.run||p.bank<m.cost||p.loadout[i]===key)return;p.bank-=m.cost;p.loadout[i]=key;p.last=m.name+' attuned.';save();$('forge').close();render()};host.append(b)});$('forge').showModal()}
-function unlocked(k){return k==='holo'?(p.best>=5||!!p.holoUnlocked):k==='neon'?(p.dragons||0)>0:true}
+function runXP(r,safe){return Math.max(0,(r.floors||0)*6+(r.feedback||0)*10+(safe?6+Math.floor(r.found*1.5):0))}
+function returnCamp(){let r=p.run;if(!r||busy)return;let safe=ready();if(!safe&&r.found>0&&!confirm('Leave '+r.found+' echoes behind?'))return;let gained=safe?r.found:0,earned=runXP(r,safe),before=level();p.bank+=gained;p.xp+=earned;p.runs++;p.cleared+=r.floors||0;p.last=[gained?'+'+gained+' echoes':'',earned?'+'+earned+' XP':'',level()>before?['Level '+level(),...milestones.filter(m=>m.level>before&&m.level<=level()).map(m=>m.name)].join(' · '):''].filter(Boolean).join(' · ');p.run=null;selected.clear();restoreTarget=null;save();render();animate($('scene'),'arrive')}
+function showForge(i){if(p.run||busy)return;forgeIndex=i;let cur=p.loadout[i];$('forgeIndex').textContent=i+1;$('forgeTitle').textContent=mats[cur].name+' · D'+mats[cur].sides;let host=$('materials');host.replaceChildren();
+Object.entries(mats).forEach(([key,m])=>{let b=document.createElement('button'),owned=p.owned[i].includes(key),locked=level()<(m.level||1)&&!owned,price=owned?0:m.cost;b.className='material';b.style.setProperty('--colour',m.c);b.disabled=cur===key||locked||p.bank<price;b.innerHTML='<span class="gem">D'+m.sides+'</span><span class="words"><strong>'+m.name+' · D'+m.sides+'</strong><small>'+m.desc+'</small></span><span class="price">'+(cur===key?'CURRENT':locked?'LV '+m.level:owned?'OWNED':price+' ◇')+'</span>';b.onclick=()=>{if(p.run||p.bank<price||p.loadout[i]===key||locked)return;p.bank-=price;if(!owned)p.owned[i].push(key);p.loadout[i]=key;p.last=m.name+' patched.';save();$('forge').close();render()};host.append(b)});$('forge').showModal()}
+function updateProgress(){
+ let l=level(),lo=threshold(l),hi=threshold(l+1),percent=Math.max(0,Math.min(100,100*(p.xp-lo)/(hi-lo)));
+ $('progressText').textContent='Level '+l+' · '+(p.xp-lo)+' / '+(hi-lo)+' XP';$('progressFill').style.width=percent+'%';
+ $('routeName').textContent=routes[p.route].name;
+}
+function showProgress(){
+ if(p.run||busy)return;let l=level();$('progressTitle').textContent='Level '+l;$('xpTotal').textContent=p.xp+' XP · '+p.runs+' '+(p.runs===1?'run':'runs');
+ let next=milestones.find(m=>m.level>l);$('nextMilestone').textContent=next?'Next: '+next.name+' · level '+next.level:'All modules and chambers discovered.';
+ const host=$('routeChoices');host.replaceChildren();
+ for(const [k,route] of Object.entries(routes)){let b=document.createElement('button');b.className='route-option';b.disabled=route.level>l;b.innerHTML='<span><strong>'+route.name+'</strong><small>'+route.desc+'</small></span><span>'+ (p.route===k?'ACTIVE':route.level>l?'LV '+route.level:'SELECT')+'</span>';b.onclick=()=>{if(p.run||route.level>level())return;p.route=k;p.last=route.name;save();render();showProgress()};host.append(b)}
+ const list=$('milestoneList');list.replaceChildren();for(const m of milestones){let el=document.createElement('div');el.className='milestone'+(l>=m.level?' unlocked':'');el.innerHTML='<span>Lv '+m.level+'</span><span>'+m.name+'</span><span>'+ (l>=m.level?'✓':'·')+'</span>';list.append(el)}if(!$('progress').open)$('progress').showModal();
+}
+function unlocked(k){return k==='copper'?level()>=6:k==='onyx'?level()>=7:k==='holo'?(p.best>=5||!!p.holoUnlocked):k==='neon'?(p.dragons||0)>0:true}
 function showSets(){if(p.run||busy)return;renderSets();$('sets').showModal()}
 function renderSets(){const host=$('setChoices');host.replaceChildren();for(const [key,skin] of Object.entries(sets)){let b=document.createElement('button');b.className='set-option'+(p.set===key?' selected':'');b.disabled=!unlocked(key);b.style.setProperty('--glyph','#c9ddd7');b.append(cubeEl(roles.blade,roles.blade.path,mats.quartz,key,null,10+Object.keys(sets).indexOf(key)));let strong=document.createElement('strong');strong.textContent=skin.name;b.append(strong);let sm=document.createElement('small');sm.textContent=p.set===key?'SELECTED':unlocked(key)?'':skin.label;b.append(sm);b.onclick=()=>{if(!unlocked(key))return;p.set=key;save();renderSets();render()};host.append(b)}}
-$('setsBtn').onclick=showSets;$('setsClose').onclick=()=>$('sets').close();
-const ruleTexts={blade:'Goblins',ward:'Skeletons',rune:'Oozes',lantern:'Any ordinary monster',key:'Treasure',echo:'Recall a hero'};
+$('progressBtn').onclick=showProgress;$('progressClose').onclick=()=>$('progress').close();$('setsBtn').onclick=showSets;$('setsClose').onclick=()=>$('sets').close();
+const ruleTexts={blade:'Hush',ward:'Noise',rune:'Drone',lantern:'Any one creature',key:'Relics',echo:'Recall one module',res:'Hush or Drone',vca:'Noise or Drone',wait:'Recall two modules'};
 $('rulesIcons').replaceChildren(...Object.entries(roles).map(([k,r])=>{let item=document.createElement('div');item.className='rule';item.style.setProperty('--colour',r.c);item.innerHTML=glyph(r.path)+'<span><b>'+r.name+'</b> · '+ruleTexts[k]+'</span>';return item}));
 const playlist=[{name:'0369',src:'https://yorkshiremodularsociety.com/audio/0369.mp3'},{name:'0312',src:'https://yorkshiremodularsociety.com/audio/0312.mp3'}], audio=$('soundtrack');audio.volume=.5;let track=Math.abs(Number(p.track)||0)%playlist.length;audio.src=playlist[track].src;
 function updateMusic(){$('track').textContent=playlist[track].name;$('music').setAttribute('aria-pressed',String(musicOn))}async function playMusic(){try{await audio.play();musicOn=true}catch(_){musicOn=false}updateMusic()}function switchTrack(auto=false){track=(track+1)%playlist.length;p.track=track;let play=musicOn||auto;audio.src=playlist[track].src;save();updateMusic();if(play)playMusic()}
