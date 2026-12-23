@@ -221,3 +221,35 @@ body:has(#dungeon:not([hidden])) .dungeon-title{color:#d0c9c7;text-shadow:0 1px 
 @keyframes callBreath{0%,100%{transform:scale(.92);opacity:.35}50%{transform:scale(1.14);opacity:.88}}
 @keyframes engravingBreath{0%,100%{filter:drop-shadow(2px 5px 2px #000b) drop-shadow(0 0 2px var(--call-colour))}50%{filter:drop-shadow(2px 5px 2px #000b) drop-shadow(0 0 7px var(--call-colour))}}
 @media(prefers-reduced-motion:reduce){.vault-fog,.die.invited .die-form,.die .call-aura{animation:none!important}.die .call-aura{opacity:.7}.die.invited .die-form{filter:drop-shadow(0 0 4px var(--call-colour))}}
+
+/* Descending into a place: monumental fixed silhouettes, air drifting in front.
+   Each pair of depths dissolves between stone arches, a pointed vault,
+   a monolithic passage, and an alien vault. */
+.temple{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:.86}
+.temple-art{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 4.4s ease;overflow:hidden;filter:contrast(1.10)}
+#vaultAtmosphere:is([data-tone="1"],[data-tone="2"]) .temple-0,
+#vaultAtmosphere:is([data-tone="3"],[data-tone="4"]) .temple-1,
+#vaultAtmosphere:is([data-tone="5"],[data-tone="6"]) .temple-2,
+#vaultAtmosphere:is([data-tone="7"],[data-tone="8"],[data-tone="9"],[data-tone="10"]) .temple-3{opacity:1}
+#vaultAtmosphere .fog-near{opacity:.42;mix-blend-mode:screen;animation-name:templeMist}
+@keyframes templeMist{0%{transform:translate3d(-8%,7%,0) rotate(-12deg) scale(1.04);opacity:.25}50%{opacity:.44}100%{transform:translate3d(12%,-11%,0) rotate(10deg) scale(1.18);opacity:.37}}
+.vault-distance-light{position:absolute;left:24%;top:17%;width:52%;height:47%;color:var(--near);transition:color 3.8s ease;background:radial-gradient(ellipse at 50% 49%,currentColor 0%,transparent 68%);opacity:.5;animation:distanceBreath 21s ease-in-out infinite alternate}
+@keyframes distanceBreath{0%{transform:scale(.76);opacity:.25}48%{opacity:.68}100%{transform:scale(1.22);opacity:.46}}
+.vault-shaft{position:absolute;inset:-32% -10% 0;color:var(--near);transition:color 3.8s ease;background:linear-gradient(110deg,transparent 14%,currentColor 37%,transparent 52%);clip-path:polygon(27% 0,35% 0,88% 100%,17% 100%);filter:blur(15px);opacity:.15;mix-blend-mode:screen;transform-origin:25% 0;animation:shaftSweep 25s ease-in-out infinite alternate}
+.vault-shaft.shaft-two{color:var(--far);clip-path:polygon(70% 0,78% 0,97% 100%,18% 100%);animation-duration:34s;animation-delay:-9s;transform-origin:74% 0;opacity:.11}
+@keyframes shaftSweep{0%{transform:rotate(-10deg) translateX(-6%);opacity:.07}48%{opacity:.24}100%{transform:rotate(13deg) translateX(9%);opacity:.16}}
+.vault-dust{position:absolute;inset:0;pointer-events:none;overflow:hidden;mix-blend-mode:screen;opacity:.7}
+.vault-dust i{position:absolute;left:var(--x);top:var(--y);width:var(--sz);height:var(--sz);border-radius:50%;background:#c5d0d0;box-shadow:0 0 3px #c4d0df80;opacity:0;animation:dustDrift var(--time) var(--delay) linear infinite}
+@keyframes dustDrift{0%{transform:translate3d(0,75px,0);opacity:0}22%{opacity:.34}65%{opacity:.5}100%{transform:translate3d(var(--travel),-130px,0);opacity:0}}
+body:has(#safeRoom:not([hidden])) :is(.vault-distance-light,.vault-shaft,.vault-dust i){animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.vault-shaft,.vault-distance-light,.vault-dust i{animation:none!important}.vault-shaft{opacity:.14}.vault-dust i{opacity:.24}.vault-distance-light{opacity:.4}}
+.title .title-rose{display:block;width:min(200px,60vw);height:auto;aspect-ratio:1;object-fit:contain;mix-blend-mode:screen;mask-image:radial-gradient(ellipse,#000 55%,transparent 76%);-webkit-mask-image:radial-gradient(ellipse,#000 55%,transparent 76%);animation:none;filter:drop-shadow(0 0 12px #dae9e118)}
+.title h2{margin-top:-10px}
+/* Soften the masonry and the edges of the volumetric light. */
+.temple-art{filter:blur(.55px) contrast(1.04)}
+.temple{opacity:.80}
+.temple::after{content:"";position:absolute;inset:0;pointer-events:none;background:url(table.webp) repeat;background-size:190px;mix-blend-mode:soft-light;opacity:.29}
+.vault-shaft,.vault-shaft.shaft-two{clip-path:none;filter:none;background:radial-gradient(ellipse 16% 69% at 35% 30%,currentColor 0%,transparent 98%);inset:-36% -45% -16% -25%}
+.vault-shaft.shaft-two{background:radial-gradient(ellipse 12% 70% at 70% 25%,currentColor 0%,transparent 98%)}
+/* Blend the actual dark-backed logo into the title's atmosphere without altering the brand asset. */
+body:has(.title:not([hidden])) .game{mix-blend-mode:screen}

@@ -214,9 +214,9 @@ function prepareFX(){
    const tau=2*Math.PI, smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
    function envelope(t,attack,decay,len){return smooth(t/attack)*Math.exp(-t*decay)*smooth((len-t)/.12)}
    const taps=Array.from({length:8},(_,i)=>{
-    const r=rngFor(200+i*7),f=138+r()*89,cutoff=340+r()*180,len=.46;
+    const r=rngFor(200+i*7),f=190+r()*105,cutoff=560+r()*280,len=.46;
     const alpha=1-Math.exp(-tau*cutoff/rate);let low=0,deep=0;
-    return make(len,t=>{const n=r()*2-1;low+=alpha*(n-low);deep+=alpha*.42*(low-deep);const felt=deep*.58*envelope(t,.013,18,len);const stone=(Math.sin(tau*f*t)*.16+Math.sin(tau*f*1.82*t)*.035)*envelope(t,.016,12,len);const after=(Math.sin(tau*f*.99*t)*.022)*envelope(t,.065,6,len);return felt+stone+after})
+    return make(len,t=>{const n=r()*2-1;low+=alpha*(n-low);deep+=alpha*.42*(low-deep);const felt=deep*.85*envelope(t,.013,18,len);const stone=(Math.sin(tau*f*t)*.21+Math.sin(tau*f*1.82*t)*.082)*envelope(t,.016,12,len);const after=(Math.sin(tau*f*.99*t)*.022)*envelope(t,.065,6,len);return felt+stone+after})
    });
    function shade(freq,decay,attack,offset,t,len,phase=0){
     let q=t-offset;if(q<0)return 0;let bend=Math.sin(q*.9+phase)*.17;
@@ -227,7 +227,7 @@ function prepareFX(){
    const hit=make(2.5,t=>.35*shade(110,2.05,.075,0,t,2.5)+.16*shade(165.1,2.3,.12,.045,t,2.5,1)+.075*shade(220,2.8,.17,.18,t,2.5,2)+.085*shade(110,1.9,.16,.27,t,2.5,2.3)+.04*shade(165,2.1,.16,.49,t,2.5,3));
    // Glass harmonics open into a long airy tail; not a gamey major-key chime.
    const collect=make(3.6,t=>.25*shade(392,1.65,.065,0,t,3.6)+.17*shade(587.8,1.45,.14,.09,t,3.6,1)+.09*shade(791.2,1.65,.18,.22,t,3.6,2)+.045*shade(1176.6,1.95,.22,.32,t,3.6,3)+.072*shade(392,1.55,.22,.38,t,3.6,4)+.035*shade(587.8,1.6,.25,.65,t,3.6,2));
-   const recover=make(2.1,t=>.26*shade(196,2.35,.13,0,t,2.1)+.12*shade(293.7,2.3,.18,.14,t,2.1,1)+.05*shade(196,2.1,.18,.32,t,2.1,2));
+   const recover=make(2.9,t=>{const swell=smooth(t/.42)*Math.exp(-Math.max(0,t-.42)*2.1)*smooth((2.9-t)/.12);return swell*(Math.sin(tau*196*t+Math.sin(t*2)*.26)*.24+Math.sin(tau*293.7*t)*.095)+.13*shade(392,1.8,.14,.32,t,2.9,1)+.07*shade(196,1.6,.2,.64,t,2.9,2)});
    const home=make(3.4,t=>.23*shade(130.8,1.65,.19,0,t,3.4)+.16*shade(196,1.5,.25,.16,t,3.4,1)+.065*shade(261.6,1.7,.3,.35,t,3.4,2)+.06*shade(130.8,1.65,.25,.55,t,3.4,3));
    fxSamples={taps,hit,collect,recover,home};
   }
@@ -238,10 +238,10 @@ function fxPlay(sample,delay=0,volume=1,pitch=1){
  try{if(p.fx===false||!fxSamples||!fxBus||!sample)return;let source=fxContext.createBufferSource(),g=fxContext.createGain();source.buffer=sample;source.playbackRate.value=pitch;g.gain.value=volume;source.connect(g);g.connect(fxBus);source.start(fxContext.currentTime+Math.max(0,delay));source.onended=()=>{source.disconnect();g.disconnect()}}catch(_){}
 }
 function haptic(pattern){try{if(p.fx!==false&&typeof navigator.vibrate==='function')navigator.vibrate(pattern)}catch(_){}}
-function clack(delay,strength=1){if(fxSamples)fxPlay(pick(fxSamples.taps),delay,.075*strength,.89+Math.random()*.24)}
+function clack(delay,strength=1){if(fxSamples)fxPlay(pick(fxSamples.taps),delay,.23*strength,.89+Math.random()*.24)}
 function rollSound(delay,duration){const d=delay/1000,t=duration/1000;clack(d+t*.27,1);clack(d+t*.58,.63);clack(d+t*.82,.36)}
 function collisionSound(kind,count){prepareFX();if(kind==='cache'){if(fxSamples)fxPlay(fxSamples.collect,.13,.57);haptic([0,105,10,60,7]);return}if(fxSamples)fxPlay(fxSamples.hit,.11,.54+Math.min(3,count-1)*.05,kind==='rift'?.78:.98+Math.random()*.04);haptic([0,105,18])}
-function recoverySound(){prepareFX();if(fxSamples)fxPlay(fxSamples.recover,0,.46);haptic([8,54,6])}
+function recoverySound(){prepareFX();if(fxSamples)fxPlay(fxSamples.recover,0,.62);haptic([8,54,6])}
 function updateFX(){const b=$('fxBtn');b.setAttribute('aria-pressed',String(p.fx!==false));b.title=p.fx===false?'Enable effects':'Mute effects and haptics'}
 function toggleFX(){p.fx=p.fx===false;save();updateFX();if(p.fx){prepareFX();if(fxSamples)fxPlay(fxSamples.taps[0],0,.18)}else{try{if(fxBus)fxBus.gain.value=0;if(typeof navigator.vibrate==='function')navigator.vibrate(0)}catch(_){}}if(p.fx&&fxBus)fxBus.gain.value=.56}
 async function impactDice(heroes,enemies,kind){
@@ -332,7 +332,7 @@ function showRunSummary(result){
  $('runSummary').showModal();
 }
 function dismissSummary(){if($('runSummary').open)$('runSummary').close();p.lastSummary=null;save()}
-function returnCamp(){let r=p.run;if(!r||busy)return;let safe=ready();if(!safe&&r.found>0&&!confirm('Leave '+r.found+' echoes behind?'))return;let summary=summariseRun(r,safe,level());p.bank+=summary.banked;p.xp+=summary.earned;p.runs++;p.cleared+=r.floors||0;p.lastSummary=summary;p.last='';p.run=null;selected.clear();restoreTarget=null;focusedThreat=null;save();if(summary.earned||summary.banked){prepareFX();if(fxSamples)fxPlay(fxSamples.home,0,.5);haptic([9,65,7])}render();animate($('scene'),'arrive');showRunSummary(summary)}
+function returnCamp(){let r=p.run;if(!r||busy)return;let safe=ready();if(!safe&&r.found>0&&!confirm('Leave '+r.found+' echoes behind?'))return;let summary=summariseRun(r,safe,level());p.bank+=summary.banked;p.xp+=summary.earned;p.runs++;p.cleared+=r.floors||0;p.lastSummary=summary;p.last='';p.run=null;selected.clear();restoreTarget=null;focusedThreat=null;save();prepareFX();if(fxSamples)fxPlay(fxSamples.home,0,.6);haptic([9,65,7]);render();animate($('scene'),'arrive');showRunSummary(summary)}
 function showForge(i){if(p.run||busy)return;forgeIndex=i;let cur=p.loadout[i];$('forgeIndex').textContent=i+1;$('forgeTitle').textContent=mats[cur].name+' · D'+mats[cur].sides;let host=$('materials');host.replaceChildren();
 Object.entries(mats).forEach(([key,m])=>{let b=document.createElement('button'),owned=p.owned[i].includes(key),locked=level()<(m.level||1)&&!owned,price=owned?0:m.cost;b.className='material';b.style.setProperty('--colour',m.c);b.disabled=cur===key||locked||p.bank<price;b.innerHTML='<span class="gem">D'+m.sides+'</span><span class="words"><strong>'+m.name+' · D'+m.sides+'</strong><small>'+m.desc+'</small></span><span class="price">'+(cur===key?'CURRENT':locked?'LV '+m.level:owned?'OWNED':price+' ◇')+'</span>';b.onclick=()=>{if(p.run||p.bank<price||p.loadout[i]===key||locked)return;p.bank-=price;if(!owned)p.owned[i].push(key);p.loadout[i]=key;p.last=m.name+' patched.';save();$('forge').close();render()};host.append(b)});$('forge').showModal()}
 function updateProgress(){
