@@ -210,7 +210,7 @@ function usePlaybackSession(){try{if(typeof navigator!=='undefined'&&navigator.a
 const roomEffects=['roll-small','roll-large','clear','relic','recall'];
 const effectNames=[...roomEffects,'return','tap',...roomEffects.flatMap(name=>[name+'-stone',name+'-cavern'])],effectPool={};
 function effectVariant(name){if(!p.run||!roomEffects.includes(name))return name;const tone=Number(atmosphereTone(p.run.depth));return name+([1,5,7].includes(tone)?'-stone':'-cavern')}
-function makeEffect(name){let a=new Audio('fx/'+name+'.mp3?v='+(name.endsWith('-stone')||name.endsWith('-cavern')?17:16));a.preload='auto';a.playsInline=true;a.volume=1;if(a.dataset)a.dataset.effect=name;a.hidden=true;document.body?.append?.(a);return a}
+function makeEffect(name){let a=new Audio('fx/'+name+'.mp3?v='+(name.endsWith('-stone')||name.endsWith('-cavern')?22:16));a.preload='auto';a.playsInline=true;a.volume=1;if(a.dataset)a.dataset.effect=name;a.hidden=true;document.body?.append?.(a);return a}
 function preloadEffects(){if(typeof Audio==='undefined')return;for(const name of effectNames)if(!effectPool[name])effectPool[name]=[makeEffect(name)]}
 function playEffect(name,fallback){
  if(p.fx===false)return;name=effectVariant(name);
@@ -404,7 +404,7 @@ scoreTracks[0].el.src=scoreTracks[0].src;scoreTracks[0].el.volume=0;scoreTracks[
 const silence=()=>scoreTracks.map(()=>0);
 // Each depth has its own acoustic character, spectral distance and room pressure.
 // 0 is the Rack: the ONLY musical track. All other scenes use unpitched air and room pressure, never weather or music.
-const fieldVolume=.42; // a barely-present acoustic floor, well below dice and actions.
+const fieldVolume=.065; // a barely-present acoustic floor, well below dice and actions.
 const fieldProfiles=[
  {gains:[.5,0,0]},
  {gains:[0,.72,.18],lp:[1450,690],hp:[180,65],rate:[1,1]},

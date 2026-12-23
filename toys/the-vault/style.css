@@ -321,3 +321,36 @@ body:has(#dungeon:not([hidden])) .die .name{text-shadow:0 1px 5px #000,0 0 8px #
 .die .cube .glyph,.set-option .cube .glyph{transform:rotate(var(--face-angle,0deg)) scaleY(.906);transform-origin:center;filter:drop-shadow(0 -.3px .12px #000a) drop-shadow(.25px .5px .16px #fff5)}
 .die .cube .glyph svg,.set-option .cube .glyph svg{stroke-width:1.45}
 .die.rolling .cube.rolltrue>.glyph{transform:rotate(var(--face-angle,0deg)) scaleY(.906);transform-origin:center}
+
+/* Fixed, macro material study: the wall itself, never a corridor or an illustration. */
+.vault-walls{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.wall-material{position:absolute;inset:0;background-size:cover;background-position:center;background-repeat:no-repeat;opacity:0;transition:opacity 4.4s ease;filter:brightness(1.05) saturate(.92);will-change:opacity}
+.wall-1{background-image:url(walls/wall-1.webp?v=22)}
+#vaultAtmosphere[data-tone="1"] .wall-1{opacity:1}
+.wall-2{background-image:url(walls/wall-2.webp?v=22)}
+#vaultAtmosphere[data-tone="2"] .wall-2{opacity:1}
+.wall-3{background-image:url(walls/wall-3.webp?v=22)}
+#vaultAtmosphere[data-tone="3"] .wall-3{opacity:1}
+.wall-4{background-image:url(walls/wall-4.webp?v=22)}
+#vaultAtmosphere[data-tone="4"] .wall-4{opacity:1}
+.wall-5{background-image:url(walls/wall-5.webp?v=22)}
+#vaultAtmosphere[data-tone="5"] .wall-5{opacity:1}
+.wall-6{background-image:url(walls/wall-6.webp?v=22)}
+#vaultAtmosphere[data-tone="6"] .wall-6{opacity:1}
+.wall-7{background-image:url(walls/wall-7.webp?v=22)}
+#vaultAtmosphere[data-tone="7"] .wall-7{opacity:1}
+.wall-8{background-image:url(walls/wall-8.webp?v=22)}
+#vaultAtmosphere[data-tone="8"] .wall-8{opacity:1}
+.wall-9{background-image:url(walls/wall-9.webp?v=22)}
+#vaultAtmosphere[data-tone="9"] .wall-9{opacity:1}
+.wall-10{background-image:url(walls/wall-10.webp?v=22)}
+#vaultAtmosphere[data-tone="10"] .wall-10{opacity:1}
+#vaultAtmosphere .vault-shaft,#vaultAtmosphere .vault-distance-light{display:none}
+#vaultAtmosphere .vault-fog{mix-blend-mode:soft-light;animation-name:wallLight;opacity:.24}
+#vaultAtmosphere .fog-far{z-index:2;mix-blend-mode:screen;animation-name:wallLightFar;opacity:.13}
+#vaultAtmosphere .fog-near{z-index:3;mix-blend-mode:soft-light;opacity:.24}
+#vaultAtmosphere .vault-dust{z-index:4;opacity:.24}
+#vaultAtmosphere .vault-vignette{z-index:5;background:radial-gradient(ellipse at 50% 43%,transparent 8%,#02030526 58%,#010205c2 100%),linear-gradient(180deg,#01030545,transparent 30%,transparent 70%,#0103057a)}
+@keyframes wallLight{0%{transform:translate3d(-6%,3%,0) scale(1.02);opacity:.16}50%{opacity:.32}100%{transform:translate3d(7%,-8%,0) scale(1.09);opacity:.22}}
+@keyframes wallLightFar{0%{transform:translate3d(5%,-5%,0) scale(1.03);opacity:.12}50%{opacity:.2}100%{transform:translate3d(-5%,5%,0) scale(1.06);opacity:.13}}
+@media(prefers-reduced-motion:reduce){#vaultAtmosphere .vault-fog{animation:none;opacity:.2}.wall-material{transition:none}}
