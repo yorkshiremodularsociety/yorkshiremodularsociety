@@ -61,12 +61,12 @@ const thresholds=[0,18,45,85,140,210,300];
 function levelAt(xp){let l=1;while(l<100&&xp>=threshold(l+1))l++;return l}
 function threshold(l){if(l<=thresholds.length)return thresholds[l-1]||0;let k=l-7;return 300+100*k+15*k*(k-1)}
 const level=()=>levelAt(p.xp);
-const fresh=()=>({bank:0,best:0,loadout:Array(N).fill('quartz'),owned:Array.from({length:N},()=>['quartz']),xp:0,runs:0,cleared:0,fx:true,route:'outer',run:null,last:'',lastSummary:null,track:0,set:'metallic',dragons:0});
+const fresh=()=>({bank:0,best:0,loadout:Array(N).fill('quartz'),owned:Array.from({length:N},()=>['quartz']),xp:0,runs:0,cleared:0,fx:true,route:'outer',run:null,last:'',lastSummary:null,track:0,set:'metallic',seenFinishes:[],dragons:0});
 let p=fresh(),selected=new Set(),restoreTarget=null,focusedThreat=null,withdrawArmed=false,busy=false,entered=false,forgeIndex=0,musicOn=false,musicTouched=false;
 function load(){try{const raw=localStorage.getItem('yms-vault-party-v1');let d=JSON.parse(raw);if(d&&d.loadout?.length===N&&d.loadout.every(t=>mats[t])&&Number.isFinite(d.bank)){p={...fresh(),...d};if(!Number.isFinite(d.xp))p.xp=Math.max(0,Math.min(160,(d.best||0)*6+(d.dragons||0)*12));return}
 const old=JSON.parse(localStorage.getItem('yms-vault-depth-v1'));if(old&&Array.isArray(old.loadout)){p.bank=Math.max(0,Number(old.bank)||0)+(old.run?.phase==='cleared'?Math.max(0,Number(old.run.found)||0):0);p.best=Math.max(0,Number(old.best)||0);p.track=Number(old.track)||0;p.loadout=Array.from({length:N},(_,i)=>mats[old.loadout[i]]?old.loadout[i]:'quartz');p.xp=p.best*6;}}catch(_){}}
 function save(){try{localStorage.setItem('yms-vault-party-v1',JSON.stringify(p))}catch(_){}}
-load();if(!sets[p.set])p.set='metallic';
+load();if(!sets[p.set])p.set='metallic';if(!Array.isArray(p.seenFinishes))p.seenFinishes=[];
 p.xp=Math.max(0,Math.floor(Number(p.xp)||0));p.runs=Math.max(0,Number(p.runs)||0);p.cleared=Math.max(0,Number(p.cleared)||0);
 p.owned=Array.from({length:N},(_,i)=>[...new Set(['quartz',p.loadout[i],...(Array.isArray(p.owned?.[i])?p.owned[i].filter(k=>mats[k]):[])])]);
 if(!routes[p.route]||routes[p.route].level>level())p.route='outer';
@@ -124,16 +124,16 @@ function placeDie(b,i,camp,dungeon=false,d=null){
  b.style.setProperty('--drift-y',(pose.y*(camp?8:dungeon&&p.run.dungeon.length<=3?30:17)).toFixed(2)+'px');
  b.style.setProperty('--size-offset',pose.scale.toFixed(4));
 }
-const dieFaceGeometry={"6":{"x":44.04,"y":57.91,"size":41},"8":{"x":44.02,"y":57.93,"size":32.45},"10":{"x":42.11,"y":49.81,"size":25.32},"12":{"x":43.79,"y":58.24,"size":29.5},"20":{"x":43.37,"y":58.79,"size":25}};
+const dieFaceGeometry={"6-0":{"x":50.0,"y":60.22,"size":39},"8-0":{"x":50.0,"y":61.56,"size":32.53},"10-0":{"x":52.06,"y":60.92,"size":29.31},"12-0":{"x":50.0,"y":62.94,"size":31.82},"20-0":{"x":50.0,"y":63.22,"size":23},"6-1":{"x":50.0,"y":60.03,"size":39},"8-1":{"x":50.0,"y":61.27,"size":31.81},"10-1":{"x":52.36,"y":60.89,"size":25.74},"12-1":{"x":50.0,"y":62.95,"size":31.78},"20-1":{"x":50.0,"y":63.1,"size":23}};
 const dieColumns=[6,8,10,12,20],dieRows=['metallic','stone','glass','amethyst','holo','neon','copper','onyx','dungeon'];
 function cubeEl(role,path,mat,skinName=null,side=null,seed=1){
- const box=document.createElement('span'),sides=side||mat?.sides||6,finish=skinName||(mat?p.set:'dungeon'),skin=sets[finish]||dungeonSet,face=dieFaceGeometry[sides]||dieFaceGeometry[6],col=Math.max(0,dieColumns.indexOf(sides)),row=Math.max(0,dieRows.indexOf(finish));
+ const box=document.createElement('span'),sides=side||mat?.sides||6,finish=skinName||(mat?p.set:'dungeon'),skin=sets[finish]||dungeonSet,variant=seed%2,face=dieFaceGeometry[sides+'-'+variant]||dieFaceGeometry['6-0'],col=variant*5+Math.max(0,dieColumns.indexOf(sides)),row=Math.max(0,dieRows.indexOf(finish));
  box.className='cube cube-d'+sides;box.dataset.finish=finish;
  box.style.setProperty('--ink',mat?skin.ink:role.c);
  box.style.setProperty('--roll-light',skin.light);box.style.setProperty('--roll-mid',skin.mid);box.style.setProperty('--roll-dark',skin.dark);box.style.setProperty('--roll-shine',skin.shine);
  if(finish==='neon')box.classList.add('neon');if(finish==='holo')box.classList.add('holo');
- box.style.setProperty('--face-left',(face.x-face.size/2)+'%');box.style.setProperty('--face-top',(face.y-face.size/2)+'%');box.style.setProperty('--face-size',face.size+'%');
- const art=document.createElement('span');art.className='die-form';art.style.backgroundPosition=(col*25)+'% '+(row*12.5)+'%';art.setAttribute('aria-hidden','true');
+ box.style.setProperty('--face-left',(face.x-face.size/2)+'%');box.style.setProperty('--face-top',(face.y-face.size/2)+'%');box.style.setProperty('--face-size',face.size+'%');box.style.setProperty('--face-angle',variant?'12deg':'-12deg');
+ const art=document.createElement('span');art.className='die-form';art.style.backgroundPosition=(col/9*100)+'% '+(row*12.5)+'%';art.setAttribute('aria-hidden','true');
  const g=document.createElement('span');g.className='glyph';g.innerHTML=glyph(path);
  box.append(art,g);return box;
 }
@@ -152,7 +152,7 @@ if(!d.resolved&&focusedThreat===i)b.classList.add('focused');
 b.setAttribute('aria-label',role.name+' dungeon die '+(i+1)+(d.resolved?', resolved':', '+role.desc));b.onclick=()=>dungeonTap(i);return b}
 function renderDice(){const camp=!p.run,party=camp?p.loadout.map(material=>({material,spent:false})):p.run.party;$('partyDice').replaceChildren(...party.map((d,i)=>partyDie(d,i,camp)));if(p.run)$('dungeonDice').replaceChildren(...p.run.dungeon.map(dungeonDie));else $('dungeonDice').replaceChildren()}
 function btn(id,label,sub='',disabled=false,hide=false){let b=$(id);b.hidden=hide;b.disabled=disabled;b.replaceChildren(document.createTextNode(label));if(sub){let s=document.createElement('small');s.textContent=sub;b.append(s)}}
-function renderActions(){let r=p.run,camp=!r;$('bank').textContent=p.bank;$('foundStat').hidden=camp;$('found').textContent=r?.found||0;$('depth').textContent=camp?(p.best?String(p.best).padStart(2,'0'):'—'):String(r.depth).padStart(2,'0');$('depthLabel').textContent='';$('lairStat').hidden=camp||(!(r.omen||0)&&!r.dungeon.some(x=>x.kind==='rift'&&!x.resolved));$('lair').textContent=r?.dungeon.some(x=>x.kind==='rift'&&!x.resolved)?'AWAKE':(r?.omen||0)+'/3';$('setsBtn').hidden=!camp;$('setsBtn').textContent=sets[p.set].name.toUpperCase()+' SET';
+function renderActions(){let r=p.run,camp=!r;$('bank').textContent=p.bank;$('foundStat').hidden=camp;$('found').textContent=r?.found||0;$('depth').textContent=camp?(p.best?String(p.best).padStart(2,'0'):'—'):String(r.depth).padStart(2,'0');$('depthLabel').textContent='';$('lairStat').hidden=camp||(!(r.omen||0)&&!r.dungeon.some(x=>x.kind==='rift'&&!x.resolved));$('lair').textContent=r?.dungeon.some(x=>x.kind==='rift'&&!x.resolved)?'AWAKE':(r?.omen||0)+'/3';$('setsBtn').hidden=!camp;$('setsBtn').textContent='DICE SETS';$('setsBtn').classList.toggle('new-finish',newFinishes().length>0);$('setsBtn').setAttribute('aria-label',newFinishes().length?'Dice sets, new cosmetics unlocked':'Change dice set');
 $('safeRoom').hidden=!camp;$('dungeon').hidden=camp;if(r)$('vaultAtmosphere').dataset.tone=atmosphereTone(r.depth);
 $('deckLabel').textContent=camp?'Slots':'Modules';$('deckDetail').textContent='';$('note').textContent=camp?(p.last||''):r.log;
 if(camp){$('hint').textContent='';btn('primary','DESCEND','',busy);btn('secondary','','',true,true);return}
@@ -384,8 +384,9 @@ function showProgress(){
  const list=$('milestoneList');list.replaceChildren();for(const m of milestones){let el=document.createElement('div');el.className='milestone'+(l>=m.level?' unlocked':'');el.innerHTML='<span>Lv '+m.level+'</span><span>'+m.name+'</span><span>'+ (l>=m.level?'✓':'·')+'</span>';list.append(el)}if(!$('progress').open)$('progress').showModal();
 }
 function unlocked(k){return k==='copper'?level()>=6:k==='onyx'?level()>=7:k==='holo'?(p.best>=5||!!p.holoUnlocked):k==='neon'?(p.dragons||0)>0:true}
-function showSets(){if(p.run||busy)return;renderSets();$('sets').showModal()}
-function renderSets(){const host=$('setChoices');host.replaceChildren();for(const [key,skin] of Object.entries(sets)){let b=document.createElement('button');b.className='set-option'+(p.set===key?' selected':'');b.disabled=!unlocked(key);b.style.setProperty('--glyph','#c9ddd7');b.append(cubeEl(roles.blade,roles.blade.path,mats.quartz,key,null,10+Object.keys(sets).indexOf(key)));let strong=document.createElement('strong');strong.textContent=skin.name;b.append(strong);let sm=document.createElement('small');sm.textContent=p.set===key?'SELECTED':unlocked(key)?'':skin.label;b.append(sm);b.onclick=()=>{if(!unlocked(key))return;p.set=key;save();renderSets();render()};host.append(b)}}
+function newFinishes(){return ['holo','neon','copper','onyx'].filter(k=>unlocked(k)&&!p.seenFinishes.includes(k))}
+function showSets(){if(p.run||busy)return;renderSets();$('sets').showModal();p.seenFinishes=[...new Set([...p.seenFinishes,...newFinishes()])];save();$('setsBtn').classList.remove('new-finish')}
+function renderSets(){const host=$('setChoices');host.replaceChildren();for(const [key,skin] of Object.entries(sets)){let b=document.createElement('button');b.className='set-option'+(p.set===key?' selected':'');b.disabled=!unlocked(key);if(newFinishes().includes(key))b.classList.add('new-finish');b.style.setProperty('--glyph','#c9ddd7');b.append(cubeEl(roles.blade,roles.blade.path,mats.quartz,key,null,10+Object.keys(sets).indexOf(key)));let strong=document.createElement('strong');strong.textContent=skin.name;b.append(strong);let sm=document.createElement('small');sm.textContent=p.set===key?'SELECTED':unlocked(key)?'':skin.label;b.append(sm);b.onclick=()=>{if(!unlocked(key))return;p.set=key;save();renderSets();render()};host.append(b)}}
 $('fxBtn').onclick=toggleFX;updateFX();$('progressBtn').onclick=showProgress;$('progressClose').onclick=()=>$('progress').close();$('setsBtn').onclick=showSets;$('setsClose').onclick=()=>$('sets').close();
 const ruleTexts={blade:'Hush',ward:'Noise',rune:'Drone',lantern:'Any one creature',key:'Relics',echo:'Recall one module',res:'Hush or Drone',vca:'Noise or Drone',wait:'Recall two modules'};
 $('rulesIcons').replaceChildren(...Object.entries(roles).map(([k,r])=>{let item=document.createElement('div');item.className='rule';item.style.setProperty('--colour',r.c);item.innerHTML=glyph(r.path)+'<span><b>'+r.name+'</b> · '+ruleTexts[k]+'</span>';return item}));
@@ -394,7 +395,10 @@ const scoreTracks=[
  {name:'',el:$('vaultScore'),src:'ambience/rain.mp3?v=17'},
  {name:'',el:$('beckScore'),src:'ambience/beck.mp3?v=17'}
 ];
-for(const t of scoreTracks){t.el.src=t.src;t.el.volume=0;t.el.loop=true}
+scoreTracks[0].el.src=scoreTracks[0].src;scoreTracks[0].el.volume=0;scoreTracks[0].el.loop=true;
+// Never seek or modify the rate of a streaming media element during a depth transition.
+// On iOS this can interrupt the entire playback session. The two short field loops
+// live in the shared AudioContext, and continue uninterrupted across every floor.
 const silence=()=>scoreTracks.map(()=>0);
 // Each depth has its own field-recording mix, spectral distance and pitch.
 // 0 is the Rack: the ONLY musical track. All the other scenes use rain and beck.
@@ -411,10 +415,11 @@ const fieldProfiles=[
  {gains:[0,.24,.66],lp:[5200,7000],hp:[220,510],rate:[.61,.59]},
  {gains:[0,.13,.74],lp:[450,920],hp:[35,40],rate:[.54,.52]}
 ];
-let scoreNodes=null,scoreReady=false,scoreWanted=-1,scoreActive=-1,scoreEpoch=0,scoreTimer=null,scoreRAF=null,pitchRAF=null;
+let scoreNodes=null,scoreReady=false,scoreWanted=-1,scoreActive=-1,scoreEpoch=0,scoreTimer=null,scoreRAF=null;
+let fieldLoading=null,fieldSources=null;
 let scoreFade={from:silence(),to:silence(),start:0,length:0};
 const scoreScene=()=>!entered||$('title').hidden===false?0:p.run?Number(atmosphereTone(p.run.depth)):0;
-function scenePlaying(scene){return fieldProfiles[scene].gains.every((v,i)=>!v||!scoreTracks[i].el.paused)}
+function scenePlaying(scene){return scene===0?!scoreTracks[0].el.paused:!!fieldSources&&fxContext?.state==='running'}
 function scoreTime(){return scoreNodes?fxContext.currentTime:performance.now()/1000}
 function scoreLevels(at=scoreTime()){
  const f=scoreFade,u=f.length?Math.min(1,Math.max(0,(at-f.start)/f.length)):1;
@@ -422,24 +427,45 @@ function scoreLevels(at=scoreTime()){
  return f.from.map((v,i)=>Math.sqrt(v*v*(1-w)+f.to[i]*f.to[i]*w));
 }
 function prepareScore(){
- if(scoreReady){if(scoreNodes)ensureAudio();return;}
- scoreReady=true;const ctx=ensureAudio();if(!ctx)return;
+ if(scoreReady){ensureAudio();return;}
+ const ctx=ensureAudio();if(!ctx)return;
  try{
-  scoreNodes=scoreTracks.map((t,i)=>{let g=ctx.createGain();g.gain.value=0;g.connect(ctx.destination);const source=ctx.createMediaElementSource(t.el);let lp=null,hp=null;
-   if(i&&typeof ctx.createBiquadFilter==='function'){
+  scoreNodes=scoreTracks.map((t,i)=>{
+   let g=ctx.createGain();g.gain.value=0;g.connect(ctx.destination);
+   let lp=null,hp=null,source=null;
+   if(i){
     hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=45;hp.Q.value=.4;
     lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=12000;lp.Q.value=.4;
-    source.connect(hp);hp.connect(lp);lp.connect(g);
-   }else source.connect(g);
-   t.el.volume=1;return {source,g,lp,hp}
+    hp.connect(lp);lp.connect(g);
+   }else{source=ctx.createMediaElementSource(t.el);source.connect(g);t.el.volume=1;}
+   return {source,g,lp,hp};
   });
- }catch(_){scoreNodes=null;for(const t of scoreTracks)t.el.volume=0}
+  scoreReady=true;loadFields();
+ }catch(e){console.warn('Score preparation',e)}
+}
+function loadFields(){
+ if(fieldSources)return Promise.resolve(fieldSources);
+ if(fieldLoading)return fieldLoading;
+ if(!scoreNodes)return Promise.reject(new Error('Audio unavailable'));
+ const ctx=fxContext;
+ fieldLoading=Promise.all(scoreTracks.slice(1).map(async t=>{
+  const response=await fetch(t.src);if(!response.ok)throw Error('Field audio '+response.status);
+  const bytes=await response.arrayBuffer();return await ctx.decodeAudioData(bytes);
+ })).then(buffers=>{
+  const sources=buffers.map((buffer,i)=>{
+   const source=ctx.createBufferSource();source.buffer=buffer;source.loop=true;
+   source.connect(scoreNodes[i+1].hp);return source;
+  });
+  sources.forEach(source=>source.start());fieldSources=sources;return sources;
+ }).catch(e=>{fieldLoading=null;throw e});
+ // This is also preloaded on the title screen. Don't create an unhandled rejection.
+ fieldLoading.catch(()=>{});return fieldLoading;
 }
 function updateMusic(){$('track').textContent=scoreScene()===0?'0369':'';$('music').setAttribute('aria-pressed',String(musicOn));$('titleMusic').setAttribute('aria-pressed',String(musicOn))}
 function pauseAfterFade(epoch,target){
  if(epoch!==scoreEpoch)return;
  if(scoreNodes&&scoreTime()<scoreFade.start+scoreFade.length-.03){scoreTimer=setTimeout(()=>pauseAfterFade(epoch,target),250);return;}
- scoreTracks.forEach((t,i)=>{if(!target[i])t.el.pause()});
+ if(!target[0])scoreTracks[0].el.pause();
  if(!target.some(Boolean))scoreActive=-1;
 }
 function fadeScore(target,seconds,epoch){
@@ -456,52 +482,56 @@ function fadeScore(target,seconds,epoch){
  }
  scoreTimer=setTimeout(()=>pauseAfterFade(epoch,target),seconds*1000+100);
 }
-function fieldCharacter(scene,seconds,epoch){
- if(pitchRAF!==null){cancelAnimationFrame(pitchRAF);pitchRAF=null}
- if(!scene)return;
+function fieldCharacter(scene,seconds){
+ if(!scene||!fieldSources)return;
  const profile=fieldProfiles[scene],now=scoreTime();
- if(scoreNodes)for(let i=1;i<scoreTracks.length;i++){
-  for(const [node,value] of [[scoreNodes[i].lp,profile.lp[i-1]],[scoreNodes[i].hp,profile.hp[i-1]]]){
-   if(!node)continue;const param=node.frequency;
-   try{if(param.cancelAndHoldAtTime)param.cancelAndHoldAtTime(now);else {param.cancelScheduledValues(now);param.setValueAtTime(param.value,now)};param.exponentialRampToValueAtTime(value,now+seconds)}catch(_){param.value=value}
-  }
- }
- // Field rates only. Keep the original music untouched; the deeper field recordings
- // lower gradually rather than jumping or glitching as a new chamber appears.
+ // Sample-accurate rate/filter ramps, no media-element seeks, no per-frame rate updates.
  const rates=(p.run?.depth||0)>10?[.5,.5]:profile.rate;
- const fields=scoreTracks.slice(1),from=fields.map(t=>t.el.playbackRate||1),start=performance.now();
- for(const t of fields){try{t.el.preservesPitch=false;t.el.webkitPreservesPitch=false}catch(_){}}
- const tick=()=>{if(epoch!==scoreEpoch)return;const u=Math.min(1,(performance.now()-start)/(seconds*1000)),ease=u*u*(3-2*u);
-  fields.forEach((t,i)=>{try{t.el.playbackRate=from[i]+(rates[i]-from[i])*ease}catch(_){}});
-  pitchRAF=u<1?requestAnimationFrame(tick):null;
- };tick();
+ const ramp=(param,value,exponential=false)=>{
+  try{
+   if(param.cancelAndHoldAtTime)param.cancelAndHoldAtTime(now);
+   else {const current=param.value;param.cancelScheduledValues(now);param.setValueAtTime(current,now);}
+   if(exponential)param.exponentialRampToValueAtTime(value,now+seconds);
+   else param.linearRampToValueAtTime(value,now+seconds);
+  }catch(_){param.value=value}
+ };
+ fieldSources.forEach((source,i)=>{
+  ramp(source.playbackRate,rates[i]);
+  ramp(scoreNodes[i+1].lp.frequency,profile.lp[i],true);
+  ramp(scoreNodes[i+1].hp.frequency,profile.hp[i],true);
+ });
 }
 async function startScore(room=scoreScene()){
  prepareScore();const epoch=++scoreEpoch;scoreWanted=room;clearTimeout(scoreTimer);updateMusic();
- const target=[...fieldProfiles[room].gains],want=target.map((v,i)=>v?i:-1).filter(i=>i>=0);
  try{
-  // Both incoming field layers are ready before changing the current mix.
-  const started=await Promise.all(want.map(async i=>{try{if(scoreTracks[i].el.paused)await scoreTracks[i].el.play();return i}catch(_){return -1}}));
-  if(epoch!==scoreEpoch){
-   const next=musicOn&&scoreWanted>=0?fieldProfiles[scoreWanted].gains:silence();
-   started.forEach(i=>{if(i>=0&&!next[i]&&!scoreFade.to[i])scoreTracks[i].el.pause()});return;
-  }
-  if(!musicOn)return;
-  if(started.every(i=>i<0))throw Error('Playback blocked');
-  want.forEach((i,j)=>{if(started[j]<0)target[i]=0});
-  const incoming=scoreActive===-1?2.4:6;scoreActive=room;fieldCharacter(room,incoming,epoch);fadeScore(target,incoming,epoch);
- }catch(_){
-  if(epoch!==scoreEpoch)return;scoreWanted=-1;if(scoreActive===-1){musicOn=false;updateMusic()}
+  if(!scoreNodes)throw Error('Audio unavailable');
+  if(room===0){if(scoreTracks[0].el.paused)await scoreTracks[0].el.play();}
+  else await loadFields();
+  if(epoch!==scoreEpoch||!musicOn)return;
+  const target=[...fieldProfiles[room].gains],incoming=scoreActive===-1?2.4:6;
+  scoreActive=room;fieldCharacter(room,incoming);fadeScore(target,incoming,epoch);
+ }catch(e){
+  if(epoch!==scoreEpoch)return;scoreWanted=-1;console.warn('Score transition',e);
+  if(scoreActive===-1){musicOn=false;updateMusic()}
  }
 }
 function syncScore(){updateMusic();if(entered&&musicOn&&scoreWanted!==scoreScene())startScore(scoreScene())}
 function toggleMusic(){
- musicTouched=true;if(musicOn){musicOn=false;scoreWanted=-1;const epoch=++scoreEpoch;if(pitchRAF!==null){cancelAnimationFrame(pitchRAF);pitchRAF=null}fadeScore(silence(),1.2,epoch);updateMusic()}
+ musicTouched=true;if(musicOn){musicOn=false;scoreWanted=-1;const epoch=++scoreEpoch;fadeScore(silence(),1.2,epoch);updateMusic()}
  else{musicOn=true;startScore(scoreScene())}
 }
+// Re-arm an interrupted iOS audio session on the next genuine interaction.
+// Never restart an already-running field loop or cut an in-progress crossfade.
+function recoverScore(){
+ if(!musicOn)return;ensureAudio();const room=scoreScene();
+ if(scoreWanted===-1||(scoreActive===room&&room===0&&scoreTracks[0].el.paused)){startScore(room)}
+}
+document.addEventListener('pointerdown',recoverScore,{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)recoverScore()});
+window.addEventListener('pageshow',recoverScore);
 $('music').onclick=toggleMusic;$('titleMusic').onclick=toggleMusic;
 $('title').addEventListener('click',e=>{if(e.target.closest('button'))return;usePlaybackSession();ensureAudio();if(!musicOn||scoreWanted!==0||scoreTracks[0].el.paused){musicTouched=false;musicOn=true;startScore(0)}});
 $('summaryClose').onclick=dismissSummary;$('runSummary').addEventListener('cancel',e=>{e.preventDefault();dismissSummary()});
-$('enter').onclick=()=>{usePlaybackSession();prepareScore();preloadEffects();entered=true;$('title').hidden=true;if(!musicTouched)musicOn=true;render();if(musicOn&&(scoreWanted!==scoreScene()||!scenePlaying(scoreScene())))startScore(scoreScene());if(p.lastSummary)showRunSummary(p.lastSummary)};
+$('enter').onclick=()=>{usePlaybackSession();prepareScore();preloadEffects();entered=true;$('title').hidden=true;if(!musicTouched)musicOn=true;render();if(musicOn&&scoreWanted!==scoreScene())startScore(scoreScene());if(p.lastSummary)showRunSummary(p.lastSummary)};
 window.addEventListener('resize',()=>renderSweepLinks());
 $('returnHome').onclick=()=>{if(busy)return;withdrawArmed=false;renderActions();$('title').hidden=false;$('enter').textContent='CONTINUE';syncScore();};$('rulesBtn').onclick=()=>$('rules').showModal();$('rulesClose').onclick=()=>$('rules').close();$('forgeClose').onclick=()=>$('forge').close();$('primary').onclick=()=>p.run?deeper():descend();$('secondary').onclick=returnCamp;if(p.run||p.bank>0)$('enter').textContent='CONTINUE';updateMusic();render();preloadEffects();musicOn=true;startScore(0)
