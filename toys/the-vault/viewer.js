@@ -157,15 +157,57 @@ surface.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.75,Math.m
 surface.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();yaw+=e.key==='ArrowRight'?.16:e.key==='ArrowLeft'?-.16:0;pitch=Math.max(-1.28,Math.min(1.28,pitch+(e.key==='ArrowUp'?-.16:e.key==='ArrowDown'?.16:0)))}});
 }
 bindPointer(canvas);
+// Gameplay only: a fixed-size canvas and precomputed geometry. The close-up
+// inspector keeps its full textured shading. Rolling dice are small and in
+// motion, so expensive per-face gradients and canvas resizing are unnecessary.
+const rollGlyphs=new Map();
+function rollMesh(sides){
+ if(rollMeshes.has(sides))return rollMeshes.get(sides);
+ let [v,fs]=geom(sides),r=Math.max(...v.map(len));v=v.map(x=>scale(x,1.2/r));fs=fs.map(f=>orient(v,f));
+ let [verts,faces,roleMap]=bevelMesh(v,fs,sides===6?.055:.038);
+ const meta=faces.map((ids,i)=>{
+  const q=ids.map(j=>verts[j]),center=mean(q),n=faceNormal(verts,ids),u=unit(sub(q[1],q[0])),w=cross(n,u);
+  const radius=Math.max(...q.map(x=>len(sub(x,center))));
+  const inr=Math.min(...q.map((a,j)=>len(cross(sub(q[(j+1)%q.length],a),sub(center,a)))/len(sub(q[(j+1)%q.length],a))));
+  return {ids,n,center,role:roleMap[i],a:add(center,scale(u,inr*.59/16)),b:add(center,scale(w,inr*.59/16))};
+ });
+ const mesh={verts,meta};rollMeshes.set(sides,mesh);return mesh;
+}
+function rollPalette(skin){
+ const dark=rgb(skin.dark),mid=rgb(skin.mid),light=rgb(skin.light);
+ return Array.from({length:32},(_,i)=>{
+  const a=i/31,lo=a<.64?dark:mid,hi=a<.64?mid:light,t=a<.64?a/.64:(a-.64)/.36;
+  return 'rgb('+lo.map((q,j)=>Math.round(255*(q+(hi[j]-q)*t))).join(',')+')'
+ })
+}
 window.VaultRollPainter={
- create(surface,sides,skin,face,pool){
+ create(surface,sides,finishName,face,pool,width,height){
   const context=surface.getContext('2d');if(!context)return null;
-  if(!rollMeshes.has(sides)){let [v,fs]=geom(sides),r=Math.max(...v.map(len));v=v.map(x=>scale(x,1.2/r));fs=fs.map(f=>orient(v,f));rollMeshes.set(sides,bevelMesh(v,fs,sides===6?.055:.038))}
-  const faceRoles=Array.from({length:sides},(_,i)=>i===0?face:pool[i%pool.length]||face),geomData=rollMeshes.get(sides);
-  return function(y,x,ts){
-   const saved=[softCanvas,softCtx,softGeometry,softTexture,softFinish,finish,material,yaw,pitch,zoom];
-   try{softCanvas=surface;softCtx=context;softGeometry=geomData;softTexture=null;softFinish='';finish=skin;material={faceRoles,deck:[]};yaw=y;pitch=x;zoom=1.05;drawSoft(ts)}
-   finally{[softCanvas,softCtx,softGeometry,softTexture,softFinish,finish,material,yaw,pitch,zoom]=saved}
+  const mesh=rollMesh(sides),skin=sets[finishName]||dungeonSet,palette=rollPalette(skin);
+  const ratio=Math.min(1.35,devicePixelRatio||1),W=Math.max(1,Math.round(width*ratio)),H=Math.max(1,Math.round(height*ratio));
+  surface.width=W;surface.height=H; // Set once, never from a transformed bounding rectangle.
+  const faceRoles=Array.from({length:sides},(_,i)=>i===0?face:pool[i%pool.length]||face);
+  const facePaths=faceRoles.map(role=>{if(!rollGlyphs.has(role.path))rollGlyphs.set(role.path,new Path2D(role.path));return rollGlyphs.get(role.path)});
+  const K=Math.min(W,H)*1.24,c=context;
+  const shade=(n,edge)=>Math.max(0,Math.min(31,Math.round(9+21*Math.max(0,-.40*n[0]+.54*n[1]+.73*n[2])+(edge?2:0))));
+  return function(y,x){
+   const cy=Math.cos(y),sy=Math.sin(y),cx=Math.cos(x),sx=Math.sin(x);
+   const rot=q=>[cy*q[0]+sy*q[2],sx*sy*q[0]+cx*q[1]-sx*cy*q[2],-cx*sy*q[0]+sx*q[1]+cx*cy*q[2]];
+   const project=q=>[W*.5+K*q[0]/(4.2-q[2]),H*.5-K*q[1]/(4.2-q[2])];
+   c.clearRect(0,0,W,H);
+   const projected=mesh.verts.map(v=>project(rot(v)));
+   const visible=[];
+   for(const f of mesh.meta){const n=rot(f.n);if(n[2]>.005){const q=rot(f.center);visible.push({f,n,q})}}
+   visible.sort((a,b)=>a.q[2]-b.q[2]);
+   for(const {f,n,q} of visible){
+    c.beginPath();let pt=projected[f.ids[0]];c.moveTo(pt[0],pt[1]);
+    for(let i=1;i<f.ids.length;i++){pt=projected[f.ids[i]];c.lineTo(pt[0],pt[1])}c.closePath();
+    c.fillStyle=palette[shade(n,f.role<0)];c.fill();
+    if(f.role<0)continue;
+    const a=project(rot(f.a)),b=project(rot(f.b)),p=project(q);
+    c.save();c.setTransform(a[0]-p[0],a[1]-p[1],p[0]-b[0],p[1]-b[1],p[0],p[1]);c.translate(-16,-16);
+    const role=faceRoles[f.role%faceRoles.length];c.strokeStyle=finishName==='dungeon'?role.c:skin.ink;c.lineWidth=1.65;c.lineCap='round';c.lineJoin='round';c.stroke(facePaths[f.role%facePaths.length]);c.restore();
+   }
   }
  }
 };

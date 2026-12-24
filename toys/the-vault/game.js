@@ -355,24 +355,73 @@ async function impactDice(heroes,enemies,kind){
  });
  try{await new Promise(resolve=>setTimeout(resolve,650+Math.max(0,enemies.length-1)*68))}finally{busy=false}
 }
+// One animation clock for all dice; motion is composited by the browser,
+// while the little fixed-resolution canvas only paints the rotating solid.
+const activeRolls=new Set();let rollFrame=0;
+const rollSprites=new WeakMap(),rollFrameCount=32;
+// Produce the little 3D frames while the new chamber is still settling.
+// Playback then requires one small bitmap copy per die, not mesh drawing.
+function prepareRollSprite(el,face,pool){
+ const renderer=window.VaultRollPainter;if(!renderer)return;
+ const box=el.querySelector('.cube'),sides=Number(box.className.match(/cube-d(\d+)/)?.[1])||6;
+ const width=box.offsetWidth,height=box.offsetHeight;if(!width||!height)return;
+ const scratch=document.createElement('canvas'),sheet=document.createElement('canvas');
+ const paint=renderer.create(scratch,sides,box.dataset.finish,face,pool,width,height);if(!paint)return;
+ const W=scratch.width,H=scratch.height,cols=8,initialYaw=Math.random()*2.4,initialPitch=.4+Math.random()*.8;
+ sheet.width=W*cols;sheet.height=H*Math.ceil(rollFrameCount/cols);
+ const c=sheet.getContext('2d');if(!c)return;
+ for(let j=0;j<rollFrameCount;j++){
+  const t=j/(rollFrameCount-1),spin=1-Math.pow(1-t,1.8);
+  paint(initialYaw+(Math.PI*4+(.34-initialYaw))*spin,initialPitch+(Math.PI*2+(.48-initialPitch))*spin);
+  c.drawImage(scratch,(j%cols)*W,Math.floor(j/cols)*H);
+ }
+ rollSprites.set(el,{sheet,W,H,cols});
+}
+function prepareChamberRolls(includeParty){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const r=p.run,pool=Object.values(threats).filter(x=>x.name!=='Feedback omen'),jobs=[];
+ [...$('dungeonDice').children].forEach((el,i)=>jobs.push([el,threats[r.dungeon[i].kind],pool]));
+ if(includeParty)[...$('partyDice').children].forEach((el,i)=>{const d=r.party[i];jobs.push([el,roles[d.role],mats[d.material].deck.map(k=>roles[k])])});
+ // Yield between dice; no long synchronous preparation at the new depth.
+ const started=performance.now();
+ function next(){if(!jobs.length||performance.now()-started>1250)return;const job=jobs.shift();if(job[0].isConnected)try{prepareRollSprite(...job)}catch(_){}if(jobs.length)setTimeout(next,0)}
+ setTimeout(next,0);
+}
+
+function rollTick(now){
+ rollFrame=0;
+ for(const roll of activeRolls)if(!roll(now))activeRolls.delete(roll);
+ if(activeRolls.size)rollFrame=requestAnimationFrame(rollTick);
+}
 function rollLayer(el,face,pool,i){
  const renderer=window.VaultRollPainter;if(!renderer)return null;const box=el.querySelector('.cube'),canvas=document.createElement('canvas'),sides=Number(box.className.match(/cube-d(\d+)/)?.[1])||6;
+ // Measure the untransformed slot once; the backing store never follows the moving die.
+ const width=box.offsetWidth,height=box.offsetHeight;
  canvas.className='roll-canvas-layer';canvas.setAttribute('aria-hidden','true');box.append(canvas);
- const paint=renderer.create(canvas,sides,box.dataset.finish,face,pool);if(!paint){canvas.remove();return null}
+ const sprite=rollSprites.get(el);rollSprites.delete(el);let paint,blit;
+ if(sprite){
+  const {sheet,W,H,cols}=sprite,c=canvas.getContext('2d');
+  if(c){canvas.width=W;canvas.height=H;canvas.dataset.prepared='true';let last=-1;
+   blit=t=>{const j=Math.min(rollFrameCount-1,Math.floor(t*rollFrameCount));if(j===last)return;last=j;c.clearRect(0,0,W,H);c.drawImage(sheet,(j%cols)*W,Math.floor(j/cols)*H,W,H,0,0,W,H)}
+  }
+ }
+ if(!blit){paint=renderer.create(canvas,sides,box.dataset.finish,face,pool,width,height);if(!paint){canvas.remove();return null}}
  const delay=Math.round(Math.random()*94+i*12),duration=Math.round(910+Math.random()*230),dir=Math.random()<.5?-1:1,dx=dir*(28+Math.random()*34),dy=35+Math.random()*36,initialYaw=Math.random()*2.4,initialPitch=.4+Math.random()*.8;
  const poses=[[0,-dx,-dy,-105,1.15],[.28,-dx*.57,0,-58,1],[.43,-dx*.25,-dy*.28,26,1.05],[.59,dx*.16,3,16,1],[.71,dx*.08,-6,-8,1.02],[.84,dx*.04,1,4,1],[1,0,0,0,1]];
- el.classList.add('rolling','single-layer-roll');box.classList.add('roll-canvas');canvas.style.opacity='0';const start=performance.now()+delay;
- let lastDraw=-1;
- function step(now){if(!canvas.isConnected)return;let t=Math.max(0,Math.min(1,(now-start)/duration));if(now<start){requestAnimationFrame(step);return}
-  canvas.style.opacity='1';let k=Math.min(poses.length-2,Math.max(0,poses.findIndex((v,j)=>j>0&&t<=v[0])-1));if(t>=1)k=poses.length-2;
-  const a=poses[k],b=poses[k+1],u=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))),e=u*u*(3-2*u),vals=a.slice(1).map((v,j)=>v+(b[j+1]-v)*e);
-  canvas.style.transform='translate('+vals[0]+'px,'+vals[1]+'px) rotate('+vals[2]*dir+'deg) scale('+vals[3]+')';
-  // A single 2D surface depicts a physically rotating solid. 45fps cap keeps
-  // six simultaneous rolls from competing with the mobile compositor.
-  if(now-lastDraw>=22||t===1){const spin=1-Math.pow(1-t,1.8),y=initialYaw+(Math.PI*4+(.34-initialYaw))*spin,x=initialPitch+(Math.PI*2+(.48-initialPitch))*spin;paint(y,x,now);lastDraw=now}
-  if(t<1)requestAnimationFrame(step);else{canvas.remove();box.classList.remove('roll-canvas');el.classList.remove('single-layer-roll','rolling')}
- }
- requestAnimationFrame(step);return delay+duration;
+ el.classList.add('rolling','single-layer-roll');box.classList.add('roll-canvas');canvas.style.opacity='0';
+ const keys=poses.map(([offset,x,y,z,scale])=>({offset,transform:'translate3d('+x+'px,'+y+'px,0) rotate('+z*dir+'deg) scale('+scale+')',easing:'cubic-bezier(.42,0,.58,1)'}));
+ let movement=canvas.animate(keys,{delay,duration,fill:'both'}),start=performance.now()+delay,shown=false;
+ const step=now=>{
+  if(!canvas.isConnected){movement.cancel();return false}
+  if(now<start)return true;
+  const t=Math.max(0,Math.min(1,(now-start)/duration));
+  if(t>=1){movement.cancel();canvas.remove();box.classList.remove('roll-canvas');el.classList.remove('single-layer-roll','rolling');return false}
+  const spin=1-Math.pow(1-t,1.8);
+  if(blit)blit(t);else paint(initialYaw+(Math.PI*4+(.34-initialYaw))*spin,initialPitch+(Math.PI*2+(.48-initialPitch))*spin);
+  if(!shown){canvas.style.opacity='1';shown=true}
+  return true;
+ };
+ activeRolls.add(step);if(!rollFrame)rollFrame=requestAnimationFrame(rollTick);return delay+duration;
 }
 function rollSolid(el,face,pool,i){
  const box=el.querySelector('.cube'), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -421,6 +470,7 @@ async function animateDice(includeParty){
  if(includeParty)game.classList.add('first-arrival');
  render();
  playEffect(includeParty?'roll-large':'roll-small',()=>rollSound(chamberPause,1100));
+ prepareChamberRolls(includeParty);
  try{
   await new Promise(r=>setTimeout(r,chamberPause));
   game.classList.remove('chamber-arriving','first-arrival');
