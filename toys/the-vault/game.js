@@ -251,6 +251,16 @@ const effectNames=[...roomEffects,'return','tap',...roomEffects.flatMap(name=>[n
 function effectVariant(name){if(!p.run||!roomEffects.includes(name))return name;const tone=Number(atmosphereTone(p.run.depth));return name+([1,5,7].includes(tone)?'-stone':'-cavern')+(p.fxPack!=='space'?'-'+p.fxPack:'')}
 function makeEffect(name){const version=name.startsWith('roll-')&&/-(stone|cavern)/.test(name)?30:/^(clear|recall|relic)-(stone|cavern)/.test(name)?30:/-(spring|tape|shimmer)$/.test(name)?24:name==='return'?30:16;let a=new Audio('fx/'+name+'.mp3?v='+version);a.preload='auto';a.playsInline=true;a.volume=1;if(a.dataset)a.dataset.effect=name;a.hidden=true;document.body?.append?.(a);return a}
 function preloadEffects(){if(typeof Audio==='undefined')return;const extra=p.fxPack!=='space'?roomEffects.flatMap(name=>[name+'-stone-'+p.fxPack,name+'-cavern-'+p.fxPack]):[];for(const name of [...effectNames,...extra])if(!effectPool[name])effectPool[name]=[makeEffect(name)]}
+// Vary only the existing recorded bowl impact. Pick a different sample
+// playback rate each time, without changing the ambient/music players.
+const bowlStrikeRates=Object.freeze([.749154,.840896,.943874,1.059463,1.122462]);
+let lastBowlStrike=-1;
+function nextBowlStrikeRate(){
+ const choices=bowlStrikeRates.length-Number(lastBowlStrike>=0);
+ let i=Math.floor(Math.random()*choices);
+ if(lastBowlStrike>=0&&i>=lastBowlStrike)i++;
+ lastBowlStrike=i;return bowlStrikeRates[i];
+}
 function playEffect(name,fallback){
  if(p.fx===false)return;name=effectVariant(name);
  usePlaybackSession();
@@ -259,6 +269,12 @@ function playEffect(name,fallback){
   let pool=effectPool[name]||(effectPool[name]=[makeEffect(name)]),a=pool.find(el=>el.paused||el.ended);
   if(!a){if(pool.length<3){a=makeEffect(name);pool.push(a)}else{a=pool[0];a.pause()}}
   a.currentTime=0;a.volume=1;
+  // Each successful monster attack re-pitches the existing bowl recording
+  // before playback. No running media-rate updates or music changes.
+  if(name==='clear'||name.startsWith('clear-')){
+   a.preservesPitch=false;a.webkitPreservesPitch=false;
+   a.playbackRate=nextBowlStrikeRate();
+  }
   const playing=a.play();
   if(playing&&playing.catch)playing.catch(()=>{if(p.fx!==false&&fallback){prepareFX();fallback()}});
  }catch(_){if(fallback){prepareFX();fallback()}}
@@ -471,6 +487,7 @@ function rewardUnlocked(cat,k){
 function rewardLocked(cat,k){const entry=rewardCategories[cat][k];return cat==='dice'&&['holo','neon','copper','onyx'].includes(k)||!!(entry.level||entry.depth||entry.feedback)}
 function rewardIds(onlyUnlocked=false){return Object.entries(rewardCategories).flatMap(([c,items])=>Object.keys(items).filter(k=>!onlyUnlocked||rewardUnlocked(c,k)).map(k=>c+':'+k))}
 function unlocked(k){return rewardUnlocked('dice',k)}
+function inspectableFinishes(){return Object.keys(sets).filter(unlocked)}
 function newFinishes(){return rewardIds(true).filter(id=>{const [cat,k]=id.split(':');return rewardLocked(cat,k)&&!p.seenRewards.includes(id)})}
 let collectionTab='dice';
 function showSets(){if(p.run||busy)return;const freshReward=newFinishes()[0];if(freshReward)collectionTab=freshReward.split(':')[0];renderSets(true);$('sets').showModal()}
@@ -481,12 +498,15 @@ function renderSets(visit=false){
   const tab=document.createElement('button');tab.className='collection-tab'+(category===cat?' active':'')+(newer.some(id=>id.startsWith(cat+':'))?' unread':'');tab.textContent=label;tab.setAttribute('aria-pressed',String(category===cat));tab.onclick=()=>{collectionTab=cat;renderSets(true)};tabs.append(tab)
  }
  for(const [key,item] of Object.entries(rewardCategories[category])){
-  const id=category+':'+key,chosen=p[rewardSelected[category]]===key;
-  let b=document.createElement('button');b.className='set-option'+(chosen?' selected':'');b.disabled=!rewardUnlocked(category,key);
+  const id=category+':'+key,chosen=p[rewardSelected[category]]===key,allowed=rewardUnlocked(category,key);
+  let b=document.createElement('button');b.className='set-option'+(chosen?' selected':'');b.disabled=!allowed;
   if(newer.includes(id))b.classList.add('new-finish');
-  if(category==='dice'){b.style.setProperty('--glyph','#c9ddd7');b.append(cubeEl(roles.blade,roles.blade.path,mats.quartz,key,null,10+Object.keys(sets).indexOf(key)))}
+  if(category==='dice'){
+   if(allowed){b.style.setProperty('--glyph','#c9ddd7');b.append(cubeEl(roles.blade,roles.blade.path,mats.quartz,key,null,10+Object.keys(sets).indexOf(key)))}
+   else{const hiddenDie=document.createElement('span');hiddenDie.className='cosmetic-swatch';hiddenDie.style.setProperty('--sample','#a2a2a2');hiddenDie.textContent='◇';hiddenDie.setAttribute('aria-hidden','true');b.append(hiddenDie)}
+  }
   else{const swatch=document.createElement('span');swatch.className='cosmetic-swatch swatch-'+category+' sample-'+key;swatch.style.setProperty('--sample',item.colour);swatch.setAttribute('aria-hidden','true');const inner=document.createElement('i');swatch.append(inner);b.append(swatch)}
-  const strong=document.createElement('strong');strong.textContent=item.name;b.append(strong);const sm=document.createElement('small');sm.textContent=chosen?'SELECTED':rewardUnlocked(category,key)?'':item.label;b.append(sm);
+  const strong=document.createElement('strong');strong.textContent=category==='dice'&&!allowed?'Undiscovered':item.name;b.append(strong);const sm=document.createElement('small');sm.textContent=chosen?'SELECTED':rewardUnlocked(category,key)?'':item.label;b.append(sm);
   b.onclick=()=>{if(!rewardUnlocked(category,key)||p.run)return;p[rewardSelected[category]]=key;save();if(category==='fx'){preloadEffects();playEffect('clear-cavern'+(key==='space'?'':'-'+key),()=>{if(fxSamples)fxPlay(fxSamples.hit,0,.35)})}renderSets();render()};host.append(b)
  }
  if(visit){p.seenRewards=[...new Set([...p.seenRewards,...newer.filter(id=>id.startsWith(category+':'))])];save();$('setsBtn').classList.toggle('new-finish',newFinishes().length>0)}

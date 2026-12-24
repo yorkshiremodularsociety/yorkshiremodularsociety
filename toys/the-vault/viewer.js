@@ -139,10 +139,14 @@ function paint(){
  if(failed){fallback.hidden=false;canvas.hidden=true;softInit();makeSoftTexture();return}
  materialUniforms()
 }
-function openViewer(){if(p.run||busy)return;finish=p.set;shape=6;dialog.showModal();init();setGeometry();paint();if(!frame){lastTick=performance.now();frame=requestAnimationFrame(draw)}}
+function openViewer(){if(p.run||busy)return;const keys=inspectableFinishes();finish=keys.includes(p.set)?p.set:keys[0];shape=6;dialog.showModal();init();setGeometry();paint();if(!frame){lastTick=performance.now();frame=requestAnimationFrame(draw)}}
 $('inspectBtn').onclick=openViewer;
-$('viewerPrev').onclick=()=>{finish=finishKeys[(finishKeys.indexOf(finish)-1+finishKeys.length)%finishKeys.length];paint()};
-$('viewerNext').onclick=()=>{finish=finishKeys[(finishKeys.indexOf(finish)+1)%finishKeys.length];paint()};
+function cycleFinish(direction){
+ const keys=inspectableFinishes();if(!keys.length)return;
+ const i=keys.indexOf(finish);finish=keys[(Math.max(0,i)+direction+keys.length)%keys.length];paint()
+}
+$('viewerPrev').onclick=()=>cycleFinish(-1);
+$('viewerNext').onclick=()=>cycleFinish(1);
 $('viewerEquip').onclick=()=>{if(!p.run&&rewardUnlocked('dice',finish)){p.set=finish;save();render();paint()}};
 $('viewerClose').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{if(frame)cancelAnimationFrame(frame);frame=0;drag=null});
 function bindPointer(surface){
