@@ -176,5 +176,4 @@ canvas.addEventListener('pointermove',e=>{if(!pointer.active||pointer.id!==e.poi
 function release(e){if(e.pointerId!==pointer.id)return;pointer.active=false;pointer.at=performance.now();pointer.dx=pointer.dy=0;pointer.id=null}
 canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release);
 canvas.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();pointer={active:false,x:centX,y:centY,dx:0,dy:0,at:performance.now(),id:null}}});
-$('save').addEventListener('click',()=>{const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;const ctx=c.getContext('2d'),r=ctx.createRadialGradient(c.width*.5,c.height*.43,0,c.width*.5,c.height*.5,Math.max(c.width,c.height)*.66);r.addColorStop(0,'hsl('+hue+' 36% 10%)');r.addColorStop(.55,'hsl('+hue+' 36% 5%)');r.addColorStop(1,'#040609');ctx.fillStyle=r;ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(canvas,0,0);const a=document.createElement('a');a.download='murmuration.png';a.href=c.toDataURL('image/png');a.click()});
 })();
