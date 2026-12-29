@@ -1,127 +1,84 @@
 'use strict';
 (()=>{
- // The installation uses the four recordings from YMS's Bowls toy.
- // Grain motion controls a sparse, softly struck, reverberating sound field.
+ // 0386 is the sole audio source. Three small excerpts of Dom's own recording
+ // become a real-time cloud of fragments, not a background track or sequenced notes.
  const button=document.getElementById('sound'),status=document.getElementById('status');
  const Ctx=window.AudioContext||window.webkitAudioContext;
- const tuning=[349.23/345.5,392/390.3,440/444.5,587.33/593.2];
- const balance=[.85,.43,.9,.58],FADE=2.4;
- let ctx,master,dry,wet,reverb,buffers,loading,enabled=false,ready=false,generation=0,sleepTimer;
- let lastFeed=-1,lastStrike=-100,lastBowl=-1,energy=0,contactMean=0,charge=0,voices=new Set();
- const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a);
+ let ctx,master,bus,dry,wet,reverb,filter,buffers,loading,enabled=false,ready=false,generation=0,sleep;
+ let last=-1,lastGrain=-1,next=0,energy=0,activity=0,contacts=0,position=0,bank=0,head=0,lastActive=-100,voices=new Set();
  button.disabled=!Ctx;
- function update(on,message){
-   enabled=on;button.setAttribute('aria-pressed',String(on));
-   button.setAttribute('aria-label',on?'Fade sound out':'Fade sound in');
-   button.title=on?'Fade sound out':'Fade sound in';
-   if(message)status.textContent=message;
- }
+ function update(on,msg){enabled=on;button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label',on?'Fade sound out':'Fade sound in');button.title=on?'Fade sound out':'Fade sound in';if(msg)status.textContent=msg}
  function setup(){
-   if(ctx)return;
-   ctx=new Ctx();
-   master=ctx.createGain();master.gain.value=0;
-   dry=ctx.createGain();dry.gain.value=.55;
-   wet=ctx.createGain();wet.gain.value=.78;
-   reverb=ctx.createConvolver();
-   // Diffuse the bowl's own tail in a small, dark virtual space.
-   const length=Math.floor(ctx.sampleRate*5.8),ir=ctx.createBuffer(2,length,ctx.sampleRate);
-   for(let c=0;c<2;c++){
-     const d=ir.getChannelData(c);let smooth=0;
-     for(let i=0;i<length;i++){
-       const t=i/ctx.sampleRate; smooth=.65*smooth+.35*(2*Math.random()-1);
-       d[i]=smooth*(1-Math.exp(-t/.035))*Math.exp(-t/1.12);
-     }
-   }
-   reverb.buffer=ir;
-   const dark=ctx.createBiquadFilter();dark.type='lowpass';dark.frequency.value=1800;dark.Q.value=.5;
-   dry.connect(master);reverb.connect(dark);dark.connect(wet);wet.connect(master);
-   const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-15;limiter.knee.value=18;limiter.ratio.value=3;limiter.attack.value=.04;limiter.release.value=.65;
-   master.connect(limiter);limiter.connect(ctx.destination);
+  if(ctx)return;
+  ctx=new Ctx();master=ctx.createGain();master.gain.value=0;bus=ctx.createGain();bus.gain.value=1;
+  const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=135;hp.Q.value=.5;
+  filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=2600;filter.Q.value=.45;
+  dry=ctx.createGain();dry.gain.value=.72;wet=ctx.createGain();wet.gain.value=.68;
+  bus.connect(hp);hp.connect(filter);filter.connect(dry);dry.connect(master);
+  reverb=ctx.createConvolver();
+  const len=Math.floor(ctx.sampleRate*3.6),ir=ctx.createBuffer(2,len,ctx.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);let v=0;for(let i=0;i<len;i++){const t=i/ctx.sampleRate;v=.48*v+.52*(Math.random()*2-1);d[i]=v*Math.min(1,t/.025)*Math.exp(-t/.73)}}
+  reverb.buffer=ir;
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;lp.Q.value=.45;
+  filter.connect(reverb);reverb.connect(lp);lp.connect(wet);wet.connect(master);
+  const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-18;limiter.knee.value=18;limiter.ratio.value=3;limiter.attack.value=.025;limiter.release.value=.6;master.connect(limiter);limiter.connect(ctx.destination);
  }
- async function load(){
-   if(buffers)return buffers;
-   if(!loading)loading=Promise.all([0,1,2,3].map(async i=>{
-     const res=await fetch(new URL('bowls/bowl'+i+'.mp3',document.baseURI));
-     if(!res.ok)throw Error('Bowl sample unavailable');
-     return ctx.decodeAudioData(await res.arrayBuffer());
-   })).then(b=>(buffers=b)).catch(err=>{loading=null;throw err;});
+ function load(){
+   if(buffers)return Promise.resolve(buffers);
+   if(!loading)loading=Promise.all([0,1,2].map(async i=>{const r=await fetch(new URL('piano/fragment'+i+'.mp3',document.baseURI));if(!r.ok)throw Error('Missing piano fragment');return ctx.decodeAudioData(await r.arrayBuffer())})).then(v=>(buffers=v)).catch(e=>{loading=null;throw e});
    return loading;
  }
- function ramp(to){
-   const p=master.gain,t=ctx.currentTime;
-   if(typeof p.cancelAndHoldAtTime==='function')p.cancelAndHoldAtTime(t);
-   else{const v=p.value;p.cancelScheduledValues(t);p.setValueAtTime(v,t);}
-   p.linearRampToValueAtTime(to,t+FADE);
+ function ramp(to,sec){
+   const p=master.gain,t=ctx.currentTime;if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t);else{const v=p.value;p.cancelScheduledValues(t);p.setValueAtTime(v,t)}p.linearRampToValueAtTime(to,t+sec);
  }
- function strike(amount,pan,contact=0){
-   if(!ready||!enabled||voices.size>=3)return false;
-   const t=ctx.currentTime;
-   // Keep the four bowls, with an occasional airy octave above the deeper tones.
-   const choices=[0,1,2,2,3].filter(i=>i!==lastBowl);
-   const i=choices[Math.floor(Math.random()*choices.length)];
-   lastBowl=i;lastStrike=t;
-   const src=ctx.createBufferSource(),gain=ctx.createGain(),tone=ctx.createBiquadFilter();
-   const airy=i>=2&&Math.random()<.40;
-   src.buffer=buffers[i];src.playbackRate.value=tuning[i]*(airy?1:.5);
-   tone.type='lowpass';tone.frequency.value=1450+950*amount;tone.Q.value=.5;
-   const volume=balance[i]*(.22+.36*amount)*(airy?.68:1)*(.9+.1*Math.random());
-   const duration=src.buffer.duration/src.playbackRate.value;
-   gain.gain.setValueAtTime(0,t);
-   gain.gain.linearRampToValueAtTime(volume,t+.26+(.20*(1-contact)));
-   gain.gain.setTargetAtTime(volume*.60,t+1.1,2.5);
-   const end=Math.min(duration,10.5);
-   gain.gain.setTargetAtTime(0,t+Math.max(1.6,end-2.0),.42);
-   src.connect(tone);tone.connect(gain);
-   let panner;
-   if(typeof ctx.createStereoPanner==='function'){
-     panner=ctx.createStereoPanner();panner.pan.value=clamp(pan,-1,1)*.62;
-     gain.connect(panner);panner.connect(dry);panner.connect(reverb);
-   }else{gain.connect(dry);gain.connect(reverb);}
-   voices.add(src);src.onended=()=>{voices.delete(src);src.disconnect();tone.disconnect();gain.disconnect();panner?.disconnect();};
-   src.start(t);src.stop(t+end);return true;
+ function grain(now,amount,impact,pan){
+  if(voices.size>=8)return false;
+  const b=buffers[bank],src=ctx.createBufferSource(),env=ctx.createGain(),tone=ctx.createBiquadFilter();
+  // Octaves preserve the original harmonic character, with tiny pitch drift.
+  // The brighter grains represent individual contacts, longer ones flow through liquid.
+  const light=Math.random()<.22+.44*impact,rate=(light?2:1)*rnd(.993,1.007);
+  const duration=light?rnd(.32,.80):rnd(.67,1.65);
+  head=(head+rnd(.3,1.4))%(b.duration-3.5);
+  const offset=(head+rnd(0,2.0))%(b.duration-3.5);
+  src.buffer=b;src.playbackRate.value=rate;
+  tone.type='lowpass';tone.frequency.value=light?rnd(1900,4200):rnd(950,2300);tone.Q.value=.5;
+  const peak=(light?.14:.20)*rnd(.75,1.15)*(.21+.79*Math.pow(amount,.58));
+  // Rounded windows remove piano attacks and prevent hard cuts entirely.
+  const attack=duration*rnd(.26,.42),fade=duration*rnd(.34,.49);
+  env.gain.setValueAtTime(0,now);env.gain.linearRampToValueAtTime(peak,now+attack);env.gain.linearRampToValueAtTime(peak*.70,now+duration-fade);env.gain.linearRampToValueAtTime(0,now+duration);
+  src.connect(tone);tone.connect(env);let stereo;
+  if(ctx.createStereoPanner){stereo=ctx.createStereoPanner();stereo.pan.value=clamp(pan*.72+rnd(-.33,.33),-.90,.90);env.connect(stereo);stereo.connect(bus)}else env.connect(bus);
+  voices.add(src);src.onended=()=>{voices.delete(src);src.disconnect();env.disconnect();tone.disconnect();stereo?.disconnect()};
+  src.start(now,offset);src.stop(now+duration+.02);lastGrain=now;return true;
  }
  function feed(falling,sliding,landing,pan){
-   if(!enabled||!ready||ctx.state!=='running')return;
-   const now=ctx.currentTime;
-   if(falling===0&&sliding===0&&landing===0){
-     energy=0;contactMean=0;charge=0;lastFeed=-1;return;
-   }
-   if(lastFeed>=0&&now-lastFeed<.075)return;
-   const dt=lastFeed<0?.08:Math.min(.18,now-lastFeed);lastFeed=now;
-   const scale=(v,max)=>clamp(Math.log1p(Math.max(0,v)/24)/Math.log1p(max/24),0,1);
-   const f=scale(falling,1800),s=scale(sliding,650),c=scale(landing,950);
-   const motion=clamp(f*.74+s*.63+c*.25,0,1);
-   const priorEnergy=energy,priorContact=contactMean;
-   energy=.66*energy+.34*motion;contactMean=.84*contactMean+.16*c;
-   // Sound comes in separate resonant blooms rather than a continuous drone.
-   // Grain movement charges the next bloom; strong onsets can release it early.
-   charge+=dt*(f*.21+s*.57+c*.69);
-   const onset=priorEnergy<.065&&energy>=.065;
-   const impact=c-priorContact>.19||s>priorEnergy+.32;
-   const gap=now-lastStrike;
-   const strongEvent=(onset||impact)&&gap>4.2;
-   if(energy>.045&&(strongEvent||(gap>5.5&&charge>3.8))){
-     if(strike(clamp(Math.max(motion,c),.12,1),pan,c))charge=0;
-   }
+  if(!enabled||!ready||ctx.state!=='running')return;
+  const now=ctx.currentTime;
+  if(falling===0&&sliding===0&&landing===0){energy=0;activity=0;contacts=0;last=-1;return}
+  if(last>=0&&now-last<.07)return;last=now;
+  const shape=(n,max)=>clamp(Math.log1p(Math.max(0,n)/14)/Math.log1p(max/14),0,1);
+  const f=shape(falling,1650),s=shape(sliding,560),c=shape(landing,800);
+  const raw=clamp(f*.74+s*.72+c*.38,0,1),surge=Math.max(0,c-contacts);
+  if(now-lastActive>3){bank=(bank+1+Math.floor(Math.random()*2))%buffers.length;head=rnd(0,buffers[bank].duration-3.5);next=now}
+  lastActive=now;
+  activity=mix(activity,raw,.31);contacts=mix(contacts,c,.28);energy=mix(energy,Math.max(activity,c*.85),.25);position=mix(position,clamp(pan,-1,1),.25);
+  filter.frequency.setTargetAtTime(1550+1900*energy,now,.25);
+  // A few moving grains remain almost inaudible. Dense falls overlap briefly;
+  // a real surge of landings can release a brighter mote immediately.
+  if(energy>.012&&(now>=next||(surge>.25&&now-lastGrain>.22))){
+   if(grain(now,energy,c,position))next=now+rnd(.28,.53)+2.9*Math.pow(1-energy,2.4);
+  }
  }
  function turnOff(){
-   generation++;update(false,'Sound fading out');ready=false;window.sedimentSoundFeed=undefined;
-   ramp(0);clearTimeout(sleepTimer);
-   sleepTimer=setTimeout(()=>{if(!enabled){for(const s of voices){try{s.stop();}catch{}}ctx.suspend().catch(()=>{});}},(FADE+.15)*1000);
+  generation++;ready=false;window.sedimentSoundFeed=undefined;update(false,'Sound fading out');ramp(0,2.2);clearTimeout(sleep);
+  sleep=setTimeout(()=>{if(!enabled){for(const v of voices){try{v.stop()}catch{}}ctx.suspend().catch(()=>{})}},2400);
  }
  button.addEventListener('click',async()=>{
-   if(enabled){turnOff();return;}
-   if(!Ctx)return;
-   clearTimeout(sleepTimer);const token=++generation;
-   try{
-     setup();if('audioSession' in navigator){try{navigator.audioSession.type='ambient';}catch{}}
-     const resume=ctx.resume();update(true,'Loading bowl sound');await resume;await load();
-     if(token!==generation||!enabled)return;
-     ready=true;window.sedimentSoundFeed=feed;lastFeed=-1;energy=0;charge=0;contactMean=0;lastStrike=-100;
-     ramp(.80);update(true,'Sound enabled');
-   }catch(e){
-     if(token!==generation)return;
-     update(false,'Sound unavailable');ready=false;window.sedimentSoundFeed=undefined;console.warn('Sediment sound:',e);
-   }
+  if(enabled){turnOff();return}if(!Ctx)return;
+  clearTimeout(sleep);const token=++generation;
+  try{setup();if('audioSession' in navigator){try{navigator.audioSession.type='ambient'}catch{}}const resume=ctx.resume();update(true,'Loading piano recording');await resume;await load();if(token!==generation||!enabled)return;
+   ready=true;energy=activity=contacts=position=0;last=-1;lastActive=-100;next=ctx.currentTime;window.sedimentSoundFeed=feed;ramp(.80,1.8);update(true,'Sound enabled');
+  }catch(e){if(token!==generation)return;ready=false;window.sedimentSoundFeed=undefined;update(false,'Sound unavailable');console.warn('Sediment sound:',e)}
  });
 })();
