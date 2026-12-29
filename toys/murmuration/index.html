@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b11">
+<meta name="description" content="Murmuration — an interactive sound and motion installation by Yorkshire Modular Society.">
+<title>Murmuration — Yorkshire Modular Society</title>
+<style>
+:root{--hue:175;--ink:hsl(var(--hue) 16% 87%);--muted:hsl(var(--hue) 15% 61%);color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#06080b;overscroll-behavior:none}body{position:relative;isolation:isolate;touch-action:none;color:var(--ink);user-select:none;-webkit-user-select:none}
+#atmosphere{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 43%,hsl(var(--hue) 36% 10%) 0%,hsl(var(--hue) 36% 5%) 47%,#040609 95%);transition:background .1s}
+#atmosphere:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 20% 73%,hsl(calc(var(--hue) + 36) 54% 17% / .23),transparent 67%),radial-gradient(ellipse at 79% 24%,hsl(calc(var(--hue) - 24) 45% 16% / .18),transparent 60%);mix-blend-mode:screen}
+#sky{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+header{position:absolute;z-index:4;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:max(4px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 2px max(14px,env(safe-area-inset-left));gap:12px;min-height:48px;pointer-events:none;font-family:Arial,Helvetica,sans-serif}
+.name{font-size:12px;letter-spacing:.25em;text-transform:uppercase;color:#d5cbd9;font-weight:400;white-space:nowrap}
+a,button{color:var(--muted);-webkit-tap-highlight-color:transparent}
+.back{pointer-events:auto;display:grid;place-items:center;justify-items:start;min-height:44px;min-width:44px;padding:0 4px;color:#a69bad;text-decoration:none;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.back svg{width:16px;height:16px;stroke-width:1.2}
+.back:hover,.back:focus-visible{color:hsl(var(--hue) 80% 65%)}
+button{width:44px;height:44px;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;cursor:pointer;position:relative;transition:color .2s,opacity .2s;flex-shrink:0}
+button:hover{color:var(--ink)}button[aria-pressed=true]{color:hsl(var(--hue) 70% 82%)}button:disabled{opacity:.25;cursor:default}
+button:focus-visible,.back:focus-visible,input:focus-visible{outline:1px solid hsl(var(--hue) 45% 70%);outline-offset:3px}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+.controls{position:absolute;z-index:5;bottom:max(17px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:hsl(var(--hue) 20% 7% / .78);padding:3px 10px;border:1px solid hsl(var(--hue) 18% 36% / .21);border-radius:30px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);width:max-content;max-width:calc(100% - 26px)}
+.colour{display:flex;align-items:center;gap:9px;padding:0 8px 0 5px}
+.colour svg{width:16px;height:16px;opacity:.7;flex:none}
+input[type=range]{width:clamp(84px,18vw,160px);height:22px;margin:0;background:transparent;appearance:none;-webkit-appearance:none;touch-action:pan-x;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;border-radius:4px;background:linear-gradient(90deg,#bc5d5d,#b8a35b,#75b66e,#59abbb,#6278bd,#ac69b5,#bc5d5d)}
+input[type=range]::-moz-range-track{height:2px;border-radius:4px;background:linear-gradient(90deg,#bc5d5d,#b8a35b,#75b66e,#59abbb,#6278bd,#ac69b5,#bc5d5d)}
+input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:12px;height:12px;margin-top:-5px;background:hsl(var(--hue) 64% 77%);border:2px solid #16191b;border-radius:50%;box-shadow:0 0 8px hsl(var(--hue) 65% 65% / .45)}
+input[type=range]::-moz-range-thumb{width:10px;height:10px;background:hsl(var(--hue) 64% 77%);border:2px solid #16191b;border-radius:50%}
+#sound[aria-pressed=true] .mute{display:none}#motion{display:none}#motion.available{display:grid}#status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:600px){header{gap:8px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}.name{font-size:10px;letter-spacing:.12em}.back{font-size:10px;letter-spacing:.10em}}
+@media(max-width:430px){.controls{gap:3px;padding:3px 7px}.colour{gap:5px;padding:0 5px}button{width:42px}}
+@media(orientation:landscape) and (max-height:500px){header{min-height:32px;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left))}.name{font-size:10px}.back{min-height:32px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="atmosphere" aria-hidden="true"></div>
+<canvas id="sky" aria-label="An evolving luminous flock. Touch or drag to disperse the birds." tabindex="0"></canvas>
+<header><a class="back" href="https://yorkshiremodularsociety.com/toys/" aria-label="Back to Toys" title="Back to Toys"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8H3m4-4L3 8l4 4"/></svg></a><div class="name">Murmuration</div></header>
+<div class="controls" role="group" aria-label="Murmuration controls">
+<label class="colour" title="Colour"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 5v14M5 12h14"/></svg><input id="colour" type="range" min="0" max="359" value="175" aria-label="Flock and atmosphere colour"></label>
+<button id="motion" aria-label="Enable device motion" title="Device motion" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="7.5" y="4" width="9" height="16" rx="2" transform="rotate(22 12 12)"/><path d="M3 9a9 9 0 0 1 3-5m15 11a9 9 0 0 1-3 5"/></svg></button>
+<button id="sound" aria-label="Enable sound" title="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9c1.5 1.5 1.5 4.5 0 6M19 6c3 3 3 9 0 12"/><path class="mute" d="m3 3 18 18"/></svg></button>
+<button id="save" aria-label="Save image" title="Save image"><svg viewBox="0 0 24 24"><path d="M7 5h3l2-2 2 2h3l2 3v10H5V8z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+</div>
+<div id="status" role="status" aria-live="polite"></div>
+<script src="flock.js"></script><script src="sound.js"></script>
+</body>
+</html>
