@@ -24,9 +24,29 @@
   filter.connect(reverb);reverb.connect(lp);lp.connect(wet);wet.connect(master);
   const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-18;limiter.knee.value=18;limiter.ratio.value=3;limiter.attack.value=.025;limiter.release.value=.6;master.connect(limiter);limiter.connect(ctx.destination);
  }
+ // Level the original recording gently, using a continuous gain curve rather
+ // than compression on every grain. Retain the piano's attacks and harmonics.
+ function level(b){
+  const block=Math.round(b.sampleRate*.5),n=Math.ceil(b.length/block),rms=new Float32Array(n),gain=new Float32Array(n);
+  const channels=Array.from({length:b.numberOfChannels},(_,i)=>b.getChannelData(i));
+  for(let k=0;k<n;k++){
+   let sum=0,count=0;
+   for(const data of channels)for(let i=k*block;i<Math.min(data.length,(k+1)*block);i+=8){sum+=data[i]*data[i];count++}
+   rms[k]=Math.sqrt(sum/Math.max(1,count));
+  }
+  for(let k=0;k<n;k++){
+   const mean=(rms[Math.max(0,k-1)]+2*rms[k]+rms[Math.min(n-1,k+1)])/4;
+   gain[k]=clamp(Math.pow(.125/Math.max(.025,mean),.72),.65,1.85);
+  }
+  for(const data of channels)for(let i=0;i<data.length;i++){
+   const x=clamp(i/block-.5,0,n-1),k=Math.floor(x);
+   data[i]*=mix(gain[k],gain[Math.min(n-1,k+1)],x-k);
+  }
+  return b;
+ }
  function load(){
    if(buffers)return Promise.resolve(buffers);
-   if(!loading)loading=Promise.all([0,1,2].map(async i=>{const r=await fetch(new URL('piano/fragment'+i+'.mp3',document.baseURI));if(!r.ok)throw Error('Missing piano fragment');return ctx.decodeAudioData(await r.arrayBuffer())})).then(v=>(buffers=v)).catch(e=>{loading=null;throw e});
+   if(!loading)loading=Promise.all([0,1,2].map(async i=>{const r=await fetch(new URL('piano/fragment'+i+'.mp3',document.baseURI));if(!r.ok)throw Error('Missing piano fragment');return level(await ctx.decodeAudioData(await r.arrayBuffer()))})).then(v=>(buffers=v)).catch(e=>{loading=null;throw e});
    return loading;
  }
  function ramp(to,sec){
@@ -38,17 +58,18 @@
   // Octaves preserve the original harmonic character, with tiny pitch drift.
   // The brighter grains represent individual contacts, longer ones flow through liquid.
   const light=Math.random()<.22+.44*impact,rate=(light?2:1)*rnd(.993,1.007);
-  const duration=light?rnd(.32,.80):rnd(.67,1.65);
+  const duration=light?rnd(.75,1.25):rnd(1.35,2.15);
   head=(head+rnd(.3,1.4))%(b.duration-3.5);
   const offset=(head+rnd(0,2.0))%(b.duration-3.5);
   src.buffer=b;src.playbackRate.value=rate;
   tone.type='lowpass';tone.frequency.value=light?rnd(1900,4200):rnd(950,2300);tone.Q.value=.5;
-  const peak=(light?.14:.20)*rnd(.75,1.15)*(.21+.79*Math.pow(amount,.58));
-  // Rounded windows remove piano attacks and prevent hard cuts entirely.
-  const attack=duration*rnd(.26,.42),fade=duration*rnd(.34,.49);
-  env.gain.setValueAtTime(0,now);env.gain.linearRampToValueAtTime(peak,now+attack);env.gain.linearRampToValueAtTime(peak*.70,now+duration-fade);env.gain.linearRampToValueAtTime(0,now+duration);
+  const peak=(light?.065:.105)*rnd(.90,1.10);
+  // Short edge crossfades surround a sustained centre, with adjacent grains
+  // overlapping. No repeated swell or artificial crescendo within each grain.
+  const attack=rnd(.12,.20),fade=rnd(.19,.30);
+  env.gain.setValueAtTime(0,now);env.gain.linearRampToValueAtTime(peak,now+attack);env.gain.setValueAtTime(peak,now+duration-fade);env.gain.linearRampToValueAtTime(0,now+duration);
   src.connect(tone);tone.connect(env);let stereo;
-  if(ctx.createStereoPanner){stereo=ctx.createStereoPanner();stereo.pan.value=clamp(pan*.72+rnd(-.33,.33),-.90,.90);env.connect(stereo);stereo.connect(bus)}else env.connect(bus);
+  if(ctx.createStereoPanner){stereo=ctx.createStereoPanner();stereo.pan.value=clamp(pan*.72+rnd(-.20,.20),-.90,.90);env.connect(stereo);stereo.connect(bus)}else env.connect(bus);
   voices.add(src);src.onended=()=>{voices.delete(src);src.disconnect();env.disconnect();tone.disconnect();stereo?.disconnect()};
   src.start(now,offset);src.stop(now+duration+.02);lastGrain=now;return true;
  }
@@ -63,11 +84,12 @@
   if(now-lastActive>3){bank=(bank+1+Math.floor(Math.random()*2))%buffers.length;head=rnd(0,buffers[bank].duration-3.5);next=now}
   lastActive=now;
   activity=mix(activity,raw,.31);contacts=mix(contacts,c,.28);energy=mix(energy,Math.max(activity,c*.85),.25);position=mix(position,clamp(pan,-1,1),.25);
-  filter.frequency.setTargetAtTime(1550+1900*energy,now,.25);
-  // A few moving grains remain almost inaudible. Dense falls overlap briefly;
-  // a real surge of landings can release a brighter mote immediately.
+  filter.frequency.setTargetAtTime(1550+1900*energy,now,.32);
+  bus.gain.setTargetAtTime(.14+.86*Math.pow(energy,.72),now,.42);
+  // Keep the bed continuous while grains move; change its overall level and
+  // brightness with the physics, rather than exposing separate grain envelopes.
   if(energy>.012&&(now>=next||(surge>.25&&now-lastGrain>.22))){
-   if(grain(now,energy,c,position))next=now+rnd(.28,.53)+2.9*Math.pow(1-energy,2.4);
+   if(grain(now,energy,c,position))next=now+rnd(.31,.43)+.29*Math.pow(1-energy,1.5);
   }
  }
  function turnOff(){
@@ -78,7 +100,7 @@
   if(enabled){turnOff();return}if(!Ctx)return;
   clearTimeout(sleep);const token=++generation;
   try{setup();if('audioSession' in navigator){try{navigator.audioSession.type='ambient'}catch{}}const resume=ctx.resume();update(true,'Loading piano recording');await resume;await load();if(token!==generation||!enabled)return;
-   ready=true;energy=activity=contacts=position=0;last=-1;lastActive=-100;next=ctx.currentTime;window.sedimentSoundFeed=feed;ramp(.80,1.8);update(true,'Sound enabled');
+   ready=true;bus.gain.setValueAtTime(.14,ctx.currentTime);energy=activity=contacts=position=0;last=-1;lastActive=-100;next=ctx.currentTime;window.sedimentSoundFeed=feed;ramp(.80,1.8);update(true,'Sound enabled');
   }catch(e){if(token!==generation)return;ready=false;window.sedimentSoundFeed=undefined;update(false,'Sound unavailable');console.warn('Sediment sound:',e)}
  });
 })();
