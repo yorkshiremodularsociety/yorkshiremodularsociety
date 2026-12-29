@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101410"><title>Sediment — Yorkshire Modular Society</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font-family:Arial,Helvetica,sans-serif;--hue:100;--accent: hsl(var(--hue) 80% 65%);--page:hsl(var(--hue) 13% 7%);--mist:hsl(var(--hue) 22% 13%);--middle:hsl(var(--hue) 20% 9%);--rim:hsl(var(--hue) 12% 32%);--frame:hsl(var(--hue) 14% 12%);background:var(--page);color:#d0c9d3}
+body{margin:0;height:100svh;height:100dvh;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:radial-gradient(ellipse at 48% 50%,var(--mist) 0%,var(--middle) 50%,var(--page) 82%);overflow:hidden}
+header{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:max(4px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 2px max(14px,env(safe-area-inset-left));gap:12px;min-height:48px}
+.brand,.name{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#aaa1b0;font-weight:400}
+.name{letter-spacing:.25em;color:#d5cbd9}
+.head-right{display:flex;align-items:center;gap:clamp(12px,2vw,26px)}
+.back{display:grid;place-items:center;justify-items:start;min-height:44px;min-width:44px;padding:0 4px;color:#a69bad;text-decoration:none;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.back:hover,.back:focus-visible{color:var(--accent)}.back:focus-visible{outline:1px solid var(--rim);outline-offset:-4px}
+main{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding:0 6px max(4px,env(safe-area-inset-bottom));min-height:0;container-type:size}
+.object{width:min(97vw,calc(163.04svh - 166px));width:min(97vw,calc(163.04dvh - 166px));width:min(97vw,calc(163.04cqh - 79px));aspect-ratio:300/184;position:relative;z-index:1;perspective:1200px;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 15px 24px #0007)}
+.frame{appearance:none;display:block;width:100%;height:100%;border:1px solid var(--rim);padding:5px;background:var(--frame);box-shadow:0 0 0 1px #08070c,inset 0 0 0 1px var(--rim);cursor:grab;position:relative;outline-offset:7px;transition:transform 1.25s cubic-bezier(.4,.02,.2,1);border-radius:0}
+.frame.dragging{cursor:grabbing;transition:none}.frame:focus-visible{outline:2px solid var(--accent)}
+.glass{position:relative;width:100%;height:100%;overflow:hidden;background:var(--middle);border:1px solid var(--page)}
+canvas{width:100%;height:100%;display:block;position:absolute;inset:0;image-rendering:pixelated;image-rendering:crisp-edges}
+.bloom{pointer-events:none;image-rendering:auto;filter:blur(6px);mix-blend-mode:screen;opacity:.34}
+.status{font-size:12px;letter-spacing:.11em;color:#a69bad;min-height:14px;margin:0;text-align:center}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.controls{position:relative;z-index:3;display:flex;align-items:center;justify-content:center;gap:20px}
+.status{font-size:12px;letter-spacing:.075em;color:#99949e}
+.colour{display:flex;align-items:center;justify-content:center;gap:12px;color:#928b96;font-size:11px;letter-spacing:.07em;text-transform:lowercase}
+.colour input{appearance:none;-webkit-appearance:none;width:108px;height:44px;margin:0;background:transparent;cursor:ew-resize;touch-action:pan-y;outline-offset:-5px}
+.colour input::-webkit-slider-runnable-track{height:1px;background:linear-gradient(90deg,transparent,var(--rim) 13%,var(--rim) 87%,transparent);border-radius:0}
+.colour input::-moz-range-track{height:1px;background:linear-gradient(90deg,transparent,var(--rim) 13%,var(--rim) 87%,transparent);border-radius:0}
+.colour input::-webkit-slider-thumb{-webkit-appearance:none;width:6px;height:6px;border:0;border-radius:50%;background:var(--accent);margin-top:-2.5px;box-shadow:0 0 7px var(--accent)}
+.colour input::-moz-range-thumb{width:6px;height:6px;border:0;border-radius:50%;background:var(--accent);box-shadow:0 0 7px var(--accent)}
+.colour input:hover::-webkit-slider-thumb{box-shadow:0 0 11px var(--accent)}
+.colour input:focus-visible{outline:1px solid var(--rim)}
+.save{border:0;background:none;color:var(--rim);display:grid;place-items:center;width:44px;height:44px;cursor:pointer;padding:0;outline-offset:-4px}
+.save:hover,.save:focus-visible,.motion[aria-pressed="true"]{color:var(--accent)}.motion[aria-pressed="true"] svg{filter:drop-shadow(0 0 3px var(--accent))}.motion[hidden]{display:none}.sound[aria-pressed="true"]{color:var(--accent)}.sound[aria-pressed="true"] svg{filter:drop-shadow(0 0 3px var(--accent))}.sound:disabled{opacity:.35;cursor:default}.sound .waves{opacity:.2}.sound[aria-pressed="true"] .waves{opacity:1}.save:focus-visible{outline:1px solid var(--rim)}
+body.immersive{height:100svh;overflow:hidden;display:flex;align-items:center;justify-content:center}
+body.immersive header,body.immersive footer,body.immersive .controls{display:none}
+body.immersive main{width:100%;height:100%;padding:10px}
+body.immersive .object{width:min(98vw,158svh);width:min(98vw,158dvh)}
+@media(max-width:480px){.controls{gap:12px}.colour input{width:88px}}
+@media(max-width:600px){header{gap:8px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}.head-right{gap:9px}.brand,.name{font-size:10px;letter-spacing:.12em}.frame{padding:3px}.back{font-size:10px;letter-spacing:.10em}}
+/* In portrait, the actual grain chamber becomes tall rather than stretching pixels. */
+.portrait-frame .object{width:min(97vw,calc(61.33svh - 65px));width:min(97vw,calc(61.33dvh - 65px));width:min(97vw,calc(61.33cqh - 30px));aspect-ratio:184/300}
+.portrait-frame main{gap:4px;padding:0 4px max(4px,env(safe-area-inset-bottom))}
+.portrait-frame body.immersive .object{width:min(98vw,60svh);width:min(98vw,60dvh);aspect-ratio:184/300}
+@media(orientation:landscape) and (max-height:500px){header{min-height:32px;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left))}.brand,.name{font-size:10px}.back{min-height:32px}main{gap:0;padding:0 5px max(2px,env(safe-area-inset-bottom))}.object{width:min(98vw,calc(163svh - 124px));width:min(98vw,calc(163dvh - 124px));width:min(98vw,calc(163.04cqh - 62px))}.frame{padding:3px}.controls,.colour input,.save{height:38px}}
+@media(prefers-reduced-motion:reduce){.frame{transition-duration:.01s}}
+</style>
+</head>
+<body>
+<header><a class="back" href="https://yorkshiremodularsociety.com/toys/" aria-label="Back to Toys" title="Back to Toys"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8H3m4-4L3 8l4 4"/></svg></a><div class="name">Sediment</div></header>
+<main>
+<div class="object"><button type="button" class="frame" id="frame" aria-label="Flip sand art frame. Drag to rotate freely, double tap for fullscreen."><div class="glass"><canvas id="sand" aria-hidden="true"></canvas><canvas id="bloom" class="bloom" aria-hidden="true"></canvas></div></button></div>
+<div class="controls"><p class="sr-only" id="status" aria-live="polite">Tap to flip</p><label class="colour"><span class="sr-only">Colour</span><input id="colour" type="range" min="0" max="359" value="100" aria-label="Sand and atmosphere colour"></label><button id="motion" class="save motion" type="button" aria-label="Enable motion control" title="Motion control" aria-pressed="false" hidden><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="6" height="12" rx=".7" transform="rotate(-25 9 9)"/><path d="M3 6C1.4 8 1.4 10 3 12M15 6c1.6 2 1.6 4 0 6"/></svg></button><button id="sound" class="save sound" type="button" aria-label="Enable sound" title="Sound" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3l4-3v10l-4-3H3z"/><path class="waves" d="M12.5 6.5a3.5 3.5 0 0 1 0 5M15 4a7 7 0 0 1 0 10"/></svg></button><button id="save" class="save" type="button" aria-label="Save landscape as PNG" title="Save landscape"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8m-3-3 3 3 3-3M3 11v3h10v-3"/></svg></button></div>
+</main>
+<script src="sediment.js"></script>
+<script src="soundtrack.js"></script>
+</body></html>
