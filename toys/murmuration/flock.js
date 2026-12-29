@@ -26,9 +26,11 @@ let pointer={active:false,x:0,y:0,dx:0,dy:0,at:0,id:null};let colors=[];
 const rand=()=>Math.random();
 function resize(){W=innerWidth;H=innerHeight;scale=Math.min(W,H)/750;hw=W/scale/2;hh=H/scale/2;dpr=Math.min(devicePixelRatio||1,small?1.65:1.8);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);g.setTransform(dpr,0,0,dpr,0,0)}
 resize();addEventListener('resize',resize,{passive:true});
-function colour(h){hue=(Number(h)+360)%360;document.documentElement.style.setProperty('--hue',hue);$('colour').value=hue;colors=[0,1,2,3].map(i=>['hsla('+((hue+10+i*6)%360)+', '+(47+i*9)+'%, '+(57+i*12)+'%, '+(.52+i*.15)+')']);try{localStorage.setItem('murmuration-hue',hue)}catch{}}
-try{colour(localStorage.getItem('murmuration-hue')??175)}catch{colour(175)}
-$('colour').addEventListener('input',e=>colour(e.target.value));
+function colour(h){hue=((h%360)+360)%360;document.documentElement.style.setProperty('--hue',hue.toFixed(2));colors=[0,1,2,3].map(i=>['hsla('+((hue+10+i*6)%360)+', '+(47+i*9)+'%, '+(57+i*12)+'%, '+(.52+i*.15)+')'])}
+// Match the slowly evolving 190-second palette of the main YMS site.
+// Freeze colour drift for reduced-motion preferences and while offscreen.
+const paletteSeconds=190;let colourTime=0,lastPalette=-1;
+colour(175);
 for(let i=0;i<N;i++){
  const a=rand()*Math.PI*2,b=rand()*2-1,r=Math.cbrt(rand()),k=Math.sqrt(1-b*b);
  x[i]=Math.cos(a)*k*r*Math.min(hw*.76,315); y[i]=Math.sin(a)*k*r*Math.min(hh*.46,145);z[i]=b*r*155;
@@ -164,7 +166,9 @@ function loop(now){
  requestAnimationFrame(loop);
  if(document.hidden){wasHidden=true;last=now;return}
  if(wasHidden){wasHidden=false;acc=0;last=now}
- const delta=last?Math.min(.067,(now-last)/1000):0;last=now;acc=Math.min(acc+delta,dt*2);
+ const elapsed=last?Math.max(0,(now-last)/1000):0;
+ const delta=Math.min(.067,elapsed);last=now;acc=Math.min(acc+delta,dt*2);
+ if(!reduced){colourTime+=elapsed;if(colourTime-lastPalette>=.12){colour(175+360*colourTime/paletteSeconds);lastPalette=colourTime}}
  let n=0;const speed=reduced?.48:1;
  while(acc>=dt&&n<2){simulate(dt*speed);acc-=dt;n++}
  if(n||!renderTime){draw();renderTime=now}
