@@ -15,7 +15,7 @@ for(let j=0;j<extraN;j++){
  os[j]=Math.sin(phase);oc[j]=Math.cos(phase);ow[j]=.68+Math.random()*.57;
 }
 const grid=new Map();const key=(a,b,c)=>(a+512)*1048576+(b+512)*1024+c+512;
-let W=0,H=0,scale=1,dpr=1,hw=500,hh=400,hue=175,t=0,centX=0,centY=0,centZ=0,last=0,acc=0,renderTime=0,tiltX=0,tiltY=0,hasMotion=false,interaction=0,wasHidden=false;
+let W=0,H=0,scale=1,dpr=1,hw=500,hh=400,hue=175,t=0,centX=0,centY=0,centZ=0,last=0,acc=0,renderTime=0,interaction=0,wasHidden=false;
 let heading=0,fromHeading=0,toHeading=0,turnAt=-5,turnDelay=1.4,nextTurn=3.0,turnX=0,turnY=0,axisX=1,axisY=0,turnSign=1,spreadRadius=185;
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
 function beginTurn(mx,my,angle){
@@ -47,7 +47,7 @@ function simulate(step){
  const edge=Math.max(Math.abs(mx)/(hw*.50),Math.abs(my)/(hh*.48));
  const outward=mx*Math.cos(heading)/(hw*hw)+my*Math.sin(heading)/(hh*hh);
  if(t>=nextTurn||(t-turnAt>2.05&&edge>.56&&outward>.00015)){
-   const edgeAngle=Math.atan2(-my+tiltY*hh*.17,-mx+tiltX*hw*.17);
+   const edgeAngle=Math.atan2(-my,-mx);
    const change=(.95+Math.random()*1.5)*(Math.random()<.5?-1:1);
    const angle=edge>.48&&outward>0?edgeAngle+(Math.random()-.5)*.85:heading+change;
    beginTurn(mx,my,angle);
@@ -91,8 +91,8 @@ function simulate(step){
   const cross=-dx*forwardY+dy*forwardX;
   const curl=.0052*cross*localBank+.28*Math.sin(t*.38+ahead*.009+dz*.011);
   const desiredX=Math.cos(localHeading+curl)*coherence,desiredY=Math.sin(localHeading+curl)*coherence;
-  fx+=-dx*tether+(desiredX-vxi)*1.33+tiltX*30;
-  fy+=-dy*tether+(desiredY-vyi)*1.33+tiltY*30;
+  fx+=-dx*tether+(desiredX-vxi)*1.33;
+  fy+=-dy*tether+(desiredY-vyi)*1.33;
   fz+=-dz*tether+(targetZ-mz)*.10-uz*.16+(localBank*cross*.27)+24*Math.sin(t*.39+dx*.007);
   // A banking flock ripples, compresses, and stretches rather than orbiting its center.
   fx+=-forwardY*localBank*dz*.16+10*Math.sin(t*.39+yi*.008+zi*.005);
@@ -176,15 +176,5 @@ canvas.addEventListener('pointermove',e=>{if(!pointer.active||pointer.id!==e.poi
 function release(e){if(e.pointerId!==pointer.id)return;pointer.active=false;pointer.at=performance.now();pointer.dx=pointer.dy=0;pointer.id=null}
 canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release);
 canvas.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();pointer={active:false,x:centX,y:centY,dx:0,dy:0,at:performance.now(),id:null}}});
-const motion=$('motion');
-let baseBeta=null,baseGamma=null,lastAngle=null;
-function orient(e){if(!hasMotion||e.beta===null||e.gamma===null)return;const angle=screen.orientation?.angle??window.orientation??0;if(angle!==lastAngle){lastAngle=angle;baseBeta=e.beta;baseGamma=e.gamma;}const a=angle*Math.PI/180;let u=clamp((e.gamma-baseGamma)/26,-1,1),v=clamp((e.beta-baseBeta)/26,-1,1);tiltX=lerp(tiltX,u*Math.cos(a)+v*Math.sin(a),.10);tiltY=lerp(tiltY,v*Math.cos(a)-u*Math.sin(a),.10)}
-if('DeviceOrientationEvent' in window&&small){
- motion.classList.add('available');
- motion.addEventListener('click',async()=>{
-  if(hasMotion){hasMotion=false;tiltX=tiltY=0;removeEventListener('deviceorientation',orient);motion.setAttribute('aria-pressed','false');motion.setAttribute('aria-label','Enable device motion');return}
-  try{if(typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted')throw Error('Permission declined');hasMotion=true;baseBeta=baseGamma=lastAngle=null;addEventListener('deviceorientation',orient,{passive:true});motion.setAttribute('aria-pressed','true');motion.setAttribute('aria-label','Disable device motion');status.textContent='Device motion enabled'}catch{status.textContent='Device motion unavailable'}
- })
-}
 $('save').addEventListener('click',()=>{const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;const ctx=c.getContext('2d'),r=ctx.createRadialGradient(c.width*.5,c.height*.43,0,c.width*.5,c.height*.5,Math.max(c.width,c.height)*.66);r.addColorStop(0,'hsl('+hue+' 36% 10%)');r.addColorStop(.55,'hsl('+hue+' 36% 5%)');r.addColorStop(1,'#040609');ctx.fillStyle=r;ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(canvas,0,0);const a=document.createElement('a');a.download='murmuration.png';a.href=c.toDataURL('image/png');a.click()});
 })();
