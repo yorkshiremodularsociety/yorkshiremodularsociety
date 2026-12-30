@@ -1,6 +1,8 @@
 'use strict';
 (()=>{
  const C=document.getElementById('view'),ctx=C.getContext('2d',{alpha:false}),fade=document.getElementById('fade'),hint=document.getElementById('hint'),stick=document.getElementById('stick'),knob=document.getElementById('knob'),status=document.getElementById('status');
+ // A new independent seed for each page load; no fixed itinerary or stored seed.
+ const visitSeed=(()=>{try{return crypto.getRandomValues(new Uint32Array(1))[0]||1}catch{return (Math.random()*4294967296>>>0)||1}})();
  const M=64,TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
  const touch=matchMedia('(pointer:coarse)').matches,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  let W,H,image,pix,projection,aspect,sector=0,seed=83221,grid=new Uint8Array(M*M),illum=new Float32Array(M*M),portalX=32.5,portalY=4.3,ceiling=3.5;
@@ -28,7 +30,19 @@
   {wall:[134,119,132],floor:[69,80,99],ceil:[118,120,137],fog:[46,38,59],glow:[216,217,255],accent:[248,144,196]}
  ];
  function rnd(){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296}
- function hash(x,y){let v=Math.imul(x+47,374761393)+Math.imul(y+71,668265263);v=Math.imul(v^(v>>>13),1274126177);return ((v^(v>>>16))>>>0)/4294967295}
+ function hash(x,y){let v=(Math.imul(x+47,374761393)+Math.imul(y+71,668265263))^visitSeed;v=Math.imul(v^(v>>>13),1274126177);return ((v^(v>>>16))>>>0)/4294967296}
+ // Familiar materials first, then independently shuffled deeper districts.
+ // Sorting keyed values creates a repeatable order within this one visit only.
+ function shuffled(values,key){return values.slice().sort((a,b)=>hash(key,a)-hash(key,b)||a-b)}
+ function materialFor(n){
+  if(!n)return 0;
+  const early=shuffled([1,2,3],741);
+  if(n<=3)return early[n-1];
+  const cycle=Math.floor((n-4)/7),index=(n-4)%7,bag=shuffled([1,2,3,4,5,6,7],2001+cycle*53);
+  const prev=cycle===0?early[2]:shuffled([1,2,3,4,5,6,7],2001+(cycle-1)*53)[6];
+  if(bag[0]===prev)[bag[0],bag[1]]=[bag[1],bag[0]];
+  return bag[index];
+ }
  function at(x,y){return x<0||y<0||x>=M||y>=M?1:grid[y*M+x]}
  function rect(x1,y1,x2,y2,v=0){for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++)grid[y*M+x]=v}
  function light(x,y,strength=1){lights.push({x,y,strength})}
@@ -36,7 +50,7 @@
  // A connected spine of offset galleries guarantees an exit while annexes,
  // repeated piers, constrictions and vacant halls make the layout uncanny.
  function deeper(n){
-  const mode=n%5,oddity=Math.min(1,(n-3)/9),spine=new Uint8Array(M*M),nodes=[{x:32,y:56}];
+  const mode=Math.floor(hash(n,3095)*5),oddity=Math.min(1,(n-3)/9),spine=new Uint8Array(M*M),nodes=[{x:32,y:56}];
   for(let y=46;y>=6;y-=10){
    const prev=nodes[nodes.length-1],direction=prev.x<23?1:prev.x>41?-1:rnd()<.5?-1:1;
    nodes.push({x:clamp(prev.x+direction*(7+Math.floor(rnd()*14)),10,53),y});
@@ -111,6 +125,9 @@
   for(let j=0;j<queue.length;j++){const k=queue[j],x=k%M,y=(k/M)|0;
    for(const [a,b] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){const i=b*M+a;if(at(a,b)===0&&dist[i]===-1){dist[i]=dist[k]+1;queue.push(i)}}
   }
+  // Generative safety net: if an unusual combination of walls disconnects the spawn,
+  // reopen a navigable central passage before the district is presented.
+  if(dist[56*M+32]<0){rect(30,4,34,59);finishDistrict(n);return}
   // A single subtle trail through pitch-black rooms, plus a welcome pool at every exit.
   let k=56*M+32,steps=0;
   while(dist[k]>0&&steps++<M*M){if((blackout||dist[k]<15)&&dist[k]%(blackout?3:4)===0){pathGlow[k]=1;if(blackout)light(k%M+.5,Math.floor(k/M)+.5,.15)}
@@ -123,14 +140,14 @@
   spatial=pan=muffled=0;lastAcoustic=-1;
  }
  function build(n){
-  seed=(83221+Math.imul(n+1,93871))|0;grid.fill(1);lights.length=0;
-  material=n===0?0:1+((n-1)%7);
-  rare=n>=5&&(n%17===10||hash(n*73,991)<.045)?1+Math.floor(hash(n*37,712)*3):0;
-  loopRoom=rare===3||(!rare&&n>=4&&n%11===4);
-  blackout=rare===2||(!rare&&n>=5&&(material===6||hash(n,141)<.09));
-  flooded=!blackout&&n>=2&&(material===2||rare===1||hash(n,414)<.12);
+  seed=(83221+Math.imul(n+1,93871)^visitSeed)|0;seed=seed||1;grid.fill(1);lights.length=0;
+  material=materialFor(n);
+  rare=n>=5&&hash(n*73,991)<Math.min(.085,.036+n*.002)?1+Math.floor(hash(n*37,712)*3):0;
+  loopRoom=rare===3||(!rare&&n>=4&&hash(n,1111)<Math.min(.15,.07+n*.003));
+  blackout=rare===2||(!rare&&n>=5&&(material===6&&hash(n,794)<.70||hash(n,141)<.075));
+  flooded=!blackout&&n>=2&&(material===2||rare===1||hash(n,414)<.11);
   // The six architectural exit studies rotate across the descent.
-  const order=[1,4,2,3,5,0];exitStyle=(order[n%6]+Math.floor(n/6))%6;
+  const order=shuffled([0,1,2,3,4,5],9001+Math.floor(n/6)*79);exitStyle=order[n%6];
   if(n>=6&&rare)exitStyle=rare===1?3:rare===2?4:5;
   if(blackout&&(exitStyle===0||exitStyle===3))exitStyle=4;
   decay=Math.min(.95,n*.085);
@@ -138,7 +155,7 @@
   ambient=Math.max(.055,.14-n*.012);
   const haze=Math.max(.13,.26-n*.018);
   theme={...palette,fog:palette.fog.map(c=>c*haze)};
-  ceiling=n===0?3.6:n===1?2.6:n===2?4.3:n>=7?[1.8,8.8,2.65,7.3,2.1][n%5]:[2.2,7.2,3.1,5.8,2.5][n%5];
+  ceiling=n===0?3.6:n===1?2.5+hash(n,42)*.9:n===2?3.2+hash(n,42)*1.4:n>=7?[1.8,8.8,2.65,7.3,2.1][Math.floor(hash(n,42)*5)]:[2.2,7.2,3.1,5.8,2.5][Math.floor(hash(n,42)*5)];
   fogDensity=n===0?.047:Math.min(.092,.043+n*.003);
   if(blackout){ambient=.018;theme.fog=palette.fog.map(c=>c*.045);fogDensity=Math.max(.075,fogDensity)}
   if(rare===1)ceiling=13.8;else if(rare===2)ceiling=9.4;else if(loopRoom)ceiling=2.8;
@@ -148,7 +165,7 @@
   rect(29,42,35,59);rect(13,11,51,43);rect(29,4,35,13);
   rect(8,19,14,33);rect(50,17,56,34);
   rect(4,23,10,30);rect(54,22,60,29);
-  if(n%2===1){rect(19,7,27,15);rect(37,7,45,15);rect(20,4,26,8);rect(38,4,44,8)}
+  if(n>0&&hash(n,73)<.5){rect(19,7,27,15);rect(37,7,45,15);rect(20,4,26,8);rect(38,4,44,8)}
   else {rect(16,35,21,48);rect(43,35,48,48);rect(20,46,29,48);rect(35,46,44,48)}
   // Massive piers and luminous recesses. Their faces are original concrete textures.
   for(let y=17;y<=39;y+=7){for(let x of [21,42]){rect(x,y,x+1,y+1,3);grid[y*M+x]=2;light(x+.5,y-.4,.75);light(x+1.5,y+2.4,.5)}}
@@ -461,7 +478,7 @@
    if(loopRoom&&px>5.3&&px<11.7){if(oldY>=21&&py<21)py+=20;else if(oldY<=41&&py>41)py-=20;}
   }
   walk+=Math.hypot(vx,vy)*dt;clock+=dt;updateAtmosphere(dt);if(Math.hypot(vx,vy)>.008)dirty=true;
-  if(!changing&&Math.hypot(px-portalX,py-portalY)<1.2){changing=true;fade.classList.add('on');setTimeout(()=>{sector++;build(sector);window.roomSound?.(sector,.3,0,0);fade.classList.remove('on');changing=false;status.textContent='Entered a new chamber'},690)}
+  if(!changing&&Math.hypot(px-portalX,py-portalY)<1.2){changing=true;fade.classList.add('on');setTimeout(()=>{sector++;build(sector);window.roomSound?.(sector,.3,0,0,0,0,0,blackout,flooded,rare,material);fade.classList.remove('on');changing=false;status.textContent='Entered a new chamber'},690)}
   const openness=(py<43&&py>12&&px>14&&px<51)?1:.3;
   // Acoustics belong to the actual spaces, not just the portal number.
   // Entry, hall, west/east annexes, gateway and rear galleries have their own character.
@@ -472,7 +489,7 @@
    let walls=0;for(let k=.6;k<d-.7;k+=.65){if(at(Math.floor(px+ax*k/d),Math.floor(py+ay*k/d))!==0)walls++}
    muffled=clamp(walls/5,0,1);spatial=sector?clamp(1-d/30,blackout?.28:0,1)*(blackout?.75:1):0;
   }
-  window.roomSound?.(sector,rare?1:openness,Math.min(1,Math.hypot(vx,vy)/2.1),area,spatial,pan,muffled,blackout,flooded,rare);
+  window.roomSound?.(sector,rare?1:openness,Math.min(1,Math.hypot(vx,vy)/2.1),area,spatial,pan,muffled,blackout,flooded,rare,material);
  }
  function loop(now){requestAnimationFrame(loop);if(document.hidden){last=now;return}const dt=Math.min(.065,last?(now-last)/1000:0);last=now;advance(dt);if((dirty&&now-lastDraw>=(touch?24:14))||now-lastDraw>100){draw();dirty=false;lastDraw=now}}
  requestAnimationFrame(loop);

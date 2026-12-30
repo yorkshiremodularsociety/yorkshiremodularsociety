@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const button=document.getElementById('sound'),status=document.getElementById('status'),Ctx=window.AudioContext||window.webkitAudioContext;
- let ctx,master,bed,filter,wet,delay,feedback,dry,localFilter,localPan,localLevel,localVoice=null,nextLocal=0,proximity=0,bearing=0,occluded=0,blackout=false,flooded=false,rare=0,reverseBuffers=[],room=0,area=0,space=.3,motion=0,colour=0,bias=.5,tail=0,enabled=false,ready=false,generation=0,clock=null,next=0,buffers=[],voices=new Set();
+ let ctx,master,bed,filter,wet,delay,feedback,dry,localFilter,localPan,localLevel,localVoice=null,nextLocal=0,proximity=0,bearing=0,occluded=0,blackout=false,flooded=false,rare=0,materialProfile=0,reverseBuffers=[],room=0,area=0,space=.3,motion=0,colour=0,bias=.5,tail=0,enabled=false,ready=false,generation=0,clock=null,next=0,buffers=[],voices=new Set();
  const rand=(a,b)=>a+(b-a)*Math.random(),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  button.disabled=!Ctx;
  function setup(){
@@ -43,7 +43,7 @@
   [.67,.83,.95,-210,.28,.19,.40,5.0],
   [.42,1.5,.65,430,.14,.33,.29,4.7]
  ];
- const depth=()=>depths[room===0?0:1+((room-1)%7)];
+ const depth=()=>depths[materialProfile]||depths[0];
  function ramp(value,seconds){const t=ctx.currentTime,p=master.gain;try{p.cancelAndHoldAtTime(t)}catch{const v=p.value;p.cancelScheduledValues(t);p.setValueAtTime(v,t)}p.linearRampToValueAtTime(value,t+seconds)}
  // The room tone is made entirely from two softened fragments of Dom's 0386.
  // Long, overlapping windows and independent playback positions avoid a loop seam.
@@ -107,6 +107,6 @@
    ready=true;next=ctx.currentTime+.03;nextLocal=ctx.currentTime+.8;schedule();clearInterval(clock);clock=setInterval(schedule,220);ramp(.82,2.2);update(true,'Sound enabled');
   }catch(e){if(token===generation){ready=false;update(false,'Sound unavailable');console.warn('Room tone:',e)}}
  });
- window.roomSound=(r,s,m,a=0,p=0,pan=0,occ=0,dark=false,water=false,special=0)=>{if(r!==room&&ctx&&ready){next=Math.min(next,ctx.currentTime+.25);nextLocal=ctx.currentTime+.8;/* let old grains finish under the new room */}room=r;area=a;space=clamp(s,0,1);motion=clamp(m,0,1);proximity=clamp(p,0,1);bearing=clamp(pan,-1,1);occluded=clamp(occ,0,1);blackout=dark;flooded=water;rare=special};
+ window.roomSound=(r,s,m,a=0,p=0,pan=0,occ=0,dark=false,water=false,special=0,mat=r===0?0:1+((r-1)%7))=>{if(r!==room&&ctx&&ready){next=Math.min(next,ctx.currentTime+.25);nextLocal=ctx.currentTime+.8;/* let old grains finish under the new room */}room=r;area=a;space=clamp(s,0,1);motion=clamp(m,0,1);proximity=clamp(p,0,1);bearing=clamp(pan,-1,1);occluded=clamp(occ,0,1);blackout=dark;flooded=water;rare=special;materialProfile=clamp(mat|0,0,7)};
  document.addEventListener('visibilitychange',()=>{if(enabled&&ready&&ctx&&!document.hidden)ctx.resume().then(schedule).catch(()=>{})});
 })();
