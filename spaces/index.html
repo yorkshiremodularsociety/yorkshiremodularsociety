@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08070d">
+<title>Spaces — Yorkshire Modular Society</title>
+<meta name="description" content="Interactive audiovisual works by Yorkshire Modular Society.">
+<link rel="canonical" href="https://yorkshiremodularsociety.com/spaces/">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#08070d;--fg:#dce0ee;--muted:#9693a5;--max:680px}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#04050a}
+body{min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;padding:48px 28px;color:var(--fg);font-family:Inter,system-ui,sans-serif;overflow:hidden;position:relative;isolation:isolate}
+.yms-page-field{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none;background:#04050a;}
+@media print{.yms-page-field{display:none!important;}}
+.back{position:fixed;top:30px;left:28px;z-index:3;font-size:17px;line-height:1;color:var(--muted);text-decoration:none;opacity:.62;transition:opacity .3s}
+.back:hover{opacity:1}
+main{width:100%;max-width:var(--max);position:relative;z-index:2;animation:arrive 1400ms ease-out both}
+@keyframes arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.entries{display:flex;flex-direction:column;align-items:flex-start;gap:30px}
+.entries a{display:inline-block;color:var(--fg);text-decoration:none;font-size:16px;letter-spacing:.12em;opacity:.86;transition:opacity .35s,color .35s}
+.entries a:hover{opacity:1;color:#fff}
+@media(max-width:600px){.back{top:25px;left:24px}.entries{gap:28px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="yms-page-field" data-yms-field data-hue="285" data-seed="53" aria-hidden="true"></div>
+<a class="back" href="/" aria-label="Back to Yorkshire Modular Society">←</a>
+<main>
+<nav class="entries" aria-label="YMS Spaces">
+<a href="/bowls/">BOWLS</a>
+<a href="/dronebath.html">DRONEBATH</a>
+<a href="/toys/murmuration/">MURMURATION</a>
+<a href="/toys/rooms/">ROOMS</a>
+<a href="/toys/sediment/">SEDIMENT</a>
+<a href="/substrate/">SUBSTRATE</a>
+<a href="/toys/the-vault/">THE VAULT</a>
+<a href="/on-air.html">TRANSMITTING</a>
+</nav>
+</main>
+<script src="/ambient-field.js" defer></script>
+</body>
+</html>
