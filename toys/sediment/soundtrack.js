@@ -6,7 +6,7 @@
  const Ctx=window.AudioContext||window.webkitAudioContext;
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a);
  let ctx,master,bus,dry,wet,reverb,filter,buffers,loading,enabled=false,ready=false,generation=0,sleep;
- let last=-1,lastGrain=-1,next=0,energy=0,activity=0,contacts=0,position=0,bank=0,head=0,lastActive=-100,voices=new Set();
+ let last=-1,lastGrain=-1,next=0,energy=0,activity=0,contacts=0,position=0,bank=0,head=0,lastActive=-100,voices=new Map();
  button.disabled=!Ctx;
  function update(on,msg){enabled=on;button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label',on?'Fade sound out':'Fade sound in');button.title=on?'Fade sound out':'Fade sound in';if(msg)status.textContent=msg}
  function setup(){
@@ -53,7 +53,10 @@
    const p=master.gain,t=ctx.currentTime;if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t);else{const v=p.value;p.cancelScheduledValues(t);p.setValueAtTime(v,t)}p.linearRampToValueAtTime(to,t+sec);
  }
  function grain(now,amount,impact,pan){
-  if(voices.size>=8)return false;
+  // Count simultaneous playback, not the queued sources that start later.
+  let simultaneous=0;
+  for(const v of voices.values())if(v.start<=now&&v.end>now)simultaneous++;
+  if(simultaneous>=8)return false;
   const b=buffers[bank],src=ctx.createBufferSource(),env=ctx.createGain(),tone=ctx.createBiquadFilter();
   // Octaves preserve the original harmonic character, with tiny pitch drift.
   // The brighter grains represent individual contacts, longer ones flow through liquid.
@@ -70,36 +73,57 @@
   env.gain.setValueAtTime(0,now);env.gain.linearRampToValueAtTime(peak,now+attack);env.gain.setValueAtTime(peak,now+duration-fade);env.gain.linearRampToValueAtTime(0,now+duration);
   src.connect(tone);tone.connect(env);let stereo;
   if(ctx.createStereoPanner){stereo=ctx.createStereoPanner();stereo.pan.value=clamp(pan*.72+rnd(-.20,.20),-.90,.90);env.connect(stereo);stereo.connect(bus)}else env.connect(bus);
-  voices.add(src);src.onended=()=>{voices.delete(src);src.disconnect();env.disconnect();tone.disconnect();stereo?.disconnect()};
+  voices.set(src,{start:now,end:now+duration+.02});src.onended=()=>{voices.delete(src);src.disconnect();env.disconnect();tone.disconnect();stereo?.disconnect()};
   src.start(now,offset);src.stop(now+duration+.02);lastGrain=now;return true;
+ }
+ function cancelFuture(now){
+  for(const [src,v] of voices)if(v.start>now+.015){try{src.stop(now)}catch{}voices.delete(src)}
+  next=now;lastGrain=now-1;
+ }
+ function spacing(){return rnd(.31,.43)+.29*Math.pow(1-energy,1.5);}
+ function scheduleBackground(now){
+  if(energy<=.012)return;
+  // Hidden tabs often deliver physics updates only once a second. Let the
+  // audio clock play a short, overlapping queue between those updates.
+  let at=Math.max(now+.015,next);
+  const horizon=now+2.25;
+  for(let i=0;i<18&&at<horizon;i++){
+   if(grain(at,energy,contacts,position))at+=Math.min(.35,spacing());
+   else at+=.12;
+  }
+  next=at;
  }
  function feed(falling,sliding,landing,pan){
   if(!enabled||!ready||ctx.state!=='running')return;
   const now=ctx.currentTime;
-  if(falling===0&&sliding===0&&landing===0){energy=0;activity=0;contacts=0;last=-1;return}
-  if(last>=0&&now-last<.07)return;last=now;
+  if(falling===0&&sliding===0&&landing===0){energy=0;activity=0;contacts=0;last=-1;cancelFuture(now);return}
+  if(last>=0&&now-last<.07)return;const elapsed=last<0?.07:now-last;last=now;
   const shape=(n,max)=>clamp(Math.log1p(Math.max(0,n)/14)/Math.log1p(max/14),0,1);
   const f=shape(falling,1650),s=shape(sliding,560),c=shape(landing,800);
   const raw=clamp(f*.74+s*.72+c*.38,0,1),surge=Math.max(0,c-contacts);
   if(now-lastActive>3){bank=(bank+1+Math.floor(Math.random()*2))%buffers.length;head=rnd(0,buffers[bank].duration-3.5);next=now}
   lastActive=now;
-  activity=mix(activity,raw,.31);contacts=mix(contacts,c,.28);energy=mix(energy,Math.max(activity,c*.85),.25);position=mix(position,clamp(pan,-1,1),.25);
+  const blend=k=>document.hidden?1-Math.pow(1-k,Math.min(14,Math.max(1,elapsed/.07))):k;
+  activity=mix(activity,raw,blend(.31));contacts=mix(contacts,c,blend(.28));energy=mix(energy,Math.max(activity,c*.85),blend(.25));position=mix(position,clamp(pan,-1,1),blend(.25));
   filter.frequency.setTargetAtTime(1550+1900*energy,now,.32);
   bus.gain.setTargetAtTime(.14+.86*Math.pow(energy,.72),now,.42);
   // Keep the bed continuous while grains move; change its overall level and
   // brightness with the physics, rather than exposing separate grain envelopes.
-  if(energy>.012&&(now>=next||(surge>.25&&now-lastGrain>.22))){
-   if(grain(now,energy,c,position))next=now+rnd(.31,.43)+.29*Math.pow(1-energy,1.5);
+  if(document.hidden){scheduleBackground(now)}
+  else if(energy>.012&&(now>=next||(surge>.25&&now-lastGrain>.22))){
+   if(grain(now,energy,c,position))next=now+spacing();
   }
  }
  function turnOff(){
-  generation++;ready=false;window.sedimentSoundFeed=undefined;update(false,'Sound fading out');ramp(0,2.2);clearTimeout(sleep);
-  sleep=setTimeout(()=>{if(!enabled){for(const v of voices){try{v.stop()}catch{}}ctx.suspend().catch(()=>{})}},2400);
+  generation++;ready=false;window.sedimentSoundFeed=undefined;update(false,'Sound fading out');cancelFuture(ctx.currentTime);ramp(0,2.2);clearTimeout(sleep);
+  sleep=setTimeout(()=>{if(!enabled){for(const v of voices.keys()){try{v.stop()}catch{}}ctx.suspend().catch(()=>{})}},2400);
  }
  // Safari can interrupt audio when the operating system suspends the page.
  // Resume an already-enabled session when the page becomes available again.
  document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&enabled&&ready&&ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});
+  if(!enabled||!ready||!ctx)return;
+  if(document.hidden&&ctx.state==='running'&&ctx.currentTime-lastActive<.8)scheduleBackground(ctx.currentTime);
+  else if(!document.hidden&&ctx.state!=='running')ctx.resume().catch(()=>{});
  });
  button.addEventListener('click',async()=>{
   if(enabled){turnOff();return}if(!Ctx)return;
