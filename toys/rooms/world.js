@@ -5,7 +5,7 @@
  const touch=matchMedia('(pointer:coarse)').matches,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  let W,H,image,pix,projection,aspect,sector=0,seed=83221,grid=new Uint8Array(M*M),illum=new Float32Array(M*M),portalX=32.5,portalY=4.3,ceiling=3.5;
  let px=32.5,py=56.5,angle=-Math.PI/2,pitch=0,walk=0,vx=0,vy=0,changing=false;
- let theme,material=0,fogDensity=.047,clock=0,last=0,dirty=true,lastDraw=0;const keys=new Set(),lights=[];
+ let theme,material=0,ambient=.14,fogDensity=.047,clock=0,last=0,dirty=true,lastDraw=0;const keys=new Set(),lights=[];
  const themes=[
   {wall:[79,91,101],floor:[47,60,65],ceil:[42,51,57],fog:[18,36,42],glow:[107,231,213],accent:[186,133,99]},
   {wall:[95,79,99],floor:[59,48,65],ceil:[48,38,55],fog:[36,23,44],glow:[205,146,245],accent:[112,173,187]},
@@ -78,7 +78,10 @@
  function build(n){
   seed=(83221+Math.imul(n+1,93871))|0;grid.fill(1);lights.length=0;
   material=n===0?0:1+((n-1)%7);
-  theme=n===0?themes[0]:deeperThemes[material-1];
+  const palette=n===0?themes[0]:deeperThemes[material-1];
+  ambient=Math.max(.055,.14-n*.012);
+  const haze=Math.max(.13,.26-n*.018);
+  theme={...palette,fog:palette.fog.map(c=>c*haze)};
   ceiling=n===0?3.6:n===1?2.6:n===2?4.3:n>=7?[1.8,8.8,2.65,7.3,2.1][n%5]:[2.2,7.2,3.1,5.8,2.5][n%5];
   fogDensity=n===0?.047:Math.min(.092,.043+n*.003);
   if(n>=3)deeper(n);else{
@@ -161,7 +164,7 @@
  function resize(){const a=innerWidth/Math.max(1,innerHeight);W=Math.max(180,Math.min(touch?360:520,Math.round((touch?260:300)*a)));H=Math.round(W/a);if(H>520){H=520;W=Math.round(H*a)}C.width=W;C.height=H;image=ctx.createImageData(W,H);pix=new Uint32Array(image.data.buffer);projection=Math.max(W,H*.75)/(2*Math.tan(.59));aspect=W/H;dirty=true}
  addEventListener('resize',resize,{passive:true});resize();build(0);
  function pack(r,g,b){return (255<<24)|(clamp(b,0,255)|0)<<16|(clamp(g,0,255)|0)<<8|(clamp(r,0,255)|0)}
- function shade(base,f,l,brightness,em=0,alt=false){const fog=theme.fog,glow=alt?theme.accent:theme.glow;const k=brightness*(.47+l*.75);const a=1-f;return pack((base[0]*k+glow[0]*(l*.11+em))*a+fog[0]*f,(base[1]*k+glow[1]*(l*.11+em))*a+fog[1]*f,(base[2]*k+glow[2]*(l*.11+em))*a+fog[2]*f)}
+ function shade(base,f,l,brightness,em=0,alt=false){const fog=theme.fog,glow=alt?theme.accent:theme.glow;const k=brightness*(ambient+l*(.52+.35*l));const a=1-f;return pack((base[0]*k+glow[0]*(l*.055+em))*a+fog[0]*f,(base[1]*k+glow[1]*(l*.055+em))*a+fog[1]*f,(base[2]*k+glow[2]*(l*.055+em))*a+fog[2]*f)}
  function draw(){
   const dx=Math.cos(angle),dy=Math.sin(angle),sideX=-dy,sideY=dx,eye=1.04+(reduced?0:Math.sin(walk*8)*.018*Math.min(1,Math.hypot(vx,vy))),horizon=H*.5+pitch*H*.27;
   const span=W/(2*projection),leftX=dx-sideX*span,leftY=dy-sideY*span,stepX=sideX/projection,stepY=sideY/projection;
