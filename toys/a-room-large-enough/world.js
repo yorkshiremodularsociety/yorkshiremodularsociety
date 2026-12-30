@@ -140,21 +140,24 @@
   const k=1-Math.exp(-dt*12);vx=lerp(vx,targetX,k);vy=lerp(vy,targetY,k);
   if(!changing){if(free(px+vx*dt,py))px+=vx*dt;if(free(px,py+vy*dt))py+=vy*dt}
   walk+=Math.hypot(vx,vy)*dt;clock+=dt;if(Math.hypot(vx,vy)>.008)dirty=true;
-  if(!changing&&Math.hypot(px-portalX,py-portalY)<1.2){changing=true;fade.classList.add('on');setTimeout(()=>{sector++;build(sector);window.roomSound?.(sector,1,0);fade.classList.remove('on');changing=false;status.textContent='Entered a new chamber'},690)}
+  if(!changing&&Math.hypot(px-portalX,py-portalY)<1.2){changing=true;fade.classList.add('on');setTimeout(()=>{sector++;build(sector);window.roomSound?.(sector,.3,0,0);fade.classList.remove('on');changing=false;status.textContent='Entered a new chamber'},690)}
   const openness=(py<43&&py>12&&px>14&&px<51)?1:.3;
-  window.roomSound?.(sector,openness,Math.min(1,Math.hypot(vx,vy)/2.1));
+  // Acoustics belong to the actual spaces, not just the portal number.
+  // Entry, hall, west/east annexes, gateway and rear galleries have their own character.
+  const area=py>43?(px<29||px>36?5:0):py<12?4:px<14.5?2:px>50.5?3:1;
+  window.roomSound?.(sector,openness,Math.min(1,Math.hypot(vx,vy)/2.1),area);
  }
  function loop(now){requestAnimationFrame(loop);if(document.hidden){last=now;return}const dt=Math.min(.065,last?(now-last)/1000:0);last=now;advance(dt);if((dirty&&now-lastDraw>=(touch?24:14))||now-lastDraw>100){draw();dirty=false;lastDraw=now}}
  requestAnimationFrame(loop);
  addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){keys.add(k);dismiss();e.preventDefault()}});
  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();joyX=joyY=0;joystick=look=mouse=null;stick.style.display='none'});
  function turn(x,y){angle+=x*.0037;pitch=clamp(pitch+y*.004,-.75,.75);dirty=true;dismiss()}
- C.addEventListener('pointerdown',e=>{dismiss();C.focus({preventScroll:true});
+ C.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')dismiss();C.focus({preventScroll:true});
   if(e.pointerType==='touch'){C.setPointerCapture(e.pointerId);if(e.clientX<innerWidth*.5&&!joystick){joystick={id:e.pointerId,x:e.clientX,y:e.clientY};stick.style.display='block';stick.style.left=e.clientX+'px';stick.style.top=e.clientY+'px';knob.style.transform='translate(-50%,-50%)'}else if(!look)look={id:e.pointerId,x:e.clientX,y:e.clientY};return}
   if(document.pointerLockElement!==C){mouse={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false};C.setPointerCapture(e.pointerId)}
  });
  C.addEventListener('pointermove',e=>{
-  if(joystick?.id===e.pointerId){const dx=e.clientX-joystick.x,dy=e.clientY-joystick.y,m=Math.max(38,Math.hypot(dx,dy));joyX=dx/m;joyY=dy/m;knob.style.transform='translate(calc(-50% + '+(joyX*26)+'px),calc(-50% + '+(joyY*26)+'px))';return}
+  if(joystick?.id===e.pointerId){const dx=e.clientX-joystick.x,dy=e.clientY-joystick.y,m=Math.max(38,Math.hypot(dx,dy));joyX=dx/m;joyY=dy/m;if(Math.hypot(dx,dy)>6)dismiss();knob.style.transform='translate(calc(-50% + '+(joyX*26)+'px),calc(-50% + '+(joyY*26)+'px))';return}
   if(look?.id===e.pointerId){turn(e.clientX-look.x,e.clientY-look.y);look.x=e.clientX;look.y=e.clientY;return}
   if(mouse?.id===e.pointerId&&document.pointerLockElement!==C){const dx=e.clientX-mouse.x,dy=e.clientY-mouse.y;if(Math.hypot(dx,dy)>1)mouse.drag=true;turn(dx,dy);mouse.x=e.clientX;mouse.y=e.clientY}
  });

@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const button=document.getElementById('sound'),status=document.getElementById('status'),Ctx=window.AudioContext||window.webkitAudioContext;
- let ctx,master,bed,filter,wet,delay,feedback,room=0,space=.3,motion=0,enabled=false,ready=false,generation=0,clock=null,next=0,buffers=[],voices=new Set();
+ let ctx,master,bed,filter,wet,delay,feedback,room=0,area=0,space=.3,motion=0,colour=0,bias=.5,tail=0,enabled=false,ready=false,generation=0,clock=null,next=0,buffers=[],voices=new Set();
  const rand=(a,b)=>a+(b-a)*Math.random(),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  button.disabled=!Ctx;
  function setup(){
@@ -24,20 +24,35 @@
  // The room tone is made entirely from two softened fragments of Dom's 0386.
  // Long, overlapping windows and independent playback positions avoid a loop seam.
  function layer(at){
-  const b=buffers[(room+Math.floor(Math.random()*2))%buffers.length],src=ctx.createBufferSource(),gain=ctx.createGain();
+  const b=buffers[Math.random()<bias?0:1],src=ctx.createBufferSource(),gain=ctx.createGain();
   const dur=rand(10,14),pitch=rand(.92,1.035),start=rand(0,Math.max(.05,b.duration-dur*pitch-.2)),vol=rand(.22,.32);
   src.buffer=b;src.playbackRate.value=pitch;gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(vol,at+3.8);gain.gain.setValueAtTime(vol,at+dur-3.9);gain.gain.linearRampToValueAtTime(0,at+dur);
   src.connect(gain);gain.connect(bed);
   voices.add(src);src.onended=()=>{voices.delete(src);src.disconnect();gain.disconnect()};
   src.start(at,start);src.stop(at+dur+.01);
  }
+ // The original texture stays the same; spaces colour the mix rather than
+ // introducing new music. Entries remain exactly as before. The annexes lean
+ // into different source fragments, and the hall opens out into longer tails.
+ const profiles=[
+  [.50,0,0],[.58,70,.035],[.78,-150,.075],[.24,140,-.045],
+  [.38,-85,.07],[.68,40,.025]
+ ];
+ function evolve(){
+  const p=profiles[area]||profiles[0];
+  const variation=room===0?0:Math.sin(room*2.399+area*.65);
+  const targetBias=clamp(p[0]+variation*.18,.13,.87);
+  bias+=(targetBias-bias)*.055;
+  colour+=(p[1]+variation*95-colour)*.045;
+  tail+=(p[2]+variation*.035-tail)*.045;
+ }
  function schedule(){
   if(!enabled||!ready||ctx.state!=='running')return;
-  const now=ctx.currentTime;
+  const now=ctx.currentTime;evolve();
   if(next<now-.2)next=now+.02;
   while(next<now+3.4&&voices.size<6){layer(Math.max(now+.02,next));next+=rand(4.2,5.5)}
-  filter.frequency.setTargetAtTime(720+space*900+motion*110,now,1.6);
-  wet.gain.setTargetAtTime(.45+space*.43,now,1.5);
+  filter.frequency.setTargetAtTime(720+space*900+motion*110+colour,now,2.4);
+  wet.gain.setTargetAtTime(clamp(.45+space*.43+tail,.28,.97),now,2.5);
   bed.gain.setTargetAtTime(.50+space*.18+motion*.05,now,1.7);
   delay.delayTime.setTargetAtTime(.43+space*.28,now,1.5);
  }
@@ -48,6 +63,6 @@
    ready=true;next=ctx.currentTime+.03;schedule();clearInterval(clock);clock=setInterval(schedule,220);ramp(.82,2.2);update(true,'Sound enabled');
   }catch(e){if(token===generation){ready=false;update(false,'Sound unavailable');console.warn('Room tone:',e)}}
  });
- window.roomSound=(r,s,m)=>{room=r;space=clamp(s,0,1);motion=clamp(m,0,1)};
+ window.roomSound=(r,s,m,a=0)=>{room=r;area=a;space=clamp(s,0,1);motion=clamp(m,0,1)};
  document.addEventListener('visibilitychange',()=>{if(enabled&&ready&&ctx&&!document.hidden)ctx.resume().then(schedule).catch(()=>{})});
 })();
