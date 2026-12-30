@@ -5,20 +5,83 @@
  const touch=matchMedia('(pointer:coarse)').matches,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  let W,H,image,pix,projection,aspect,sector=0,seed=83221,grid=new Uint8Array(M*M),illum=new Float32Array(M*M),portalX=32.5,portalY=4.3,ceiling=3.5;
  let px=32.5,py=56.5,angle=-Math.PI/2,pitch=0,walk=0,vx=0,vy=0,changing=false;
- let theme,clock=0,last=0,dirty=true,lastDraw=0;const keys=new Set(),lights=[];
+ let theme,material=0,fogDensity=.047,clock=0,last=0,dirty=true,lastDraw=0;const keys=new Set(),lights=[];
  const themes=[
   {wall:[79,91,101],floor:[47,60,65],ceil:[42,51,57],fog:[18,36,42],glow:[107,231,213],accent:[186,133,99]},
   {wall:[95,79,99],floor:[59,48,65],ceil:[48,38,55],fog:[36,23,44],glow:[205,146,245],accent:[112,173,187]},
   {wall:[103,90,78],floor:[60,53,47],ceil:[49,42,37],fog:[43,29,23],glow:[247,190,124],accent:[111,185,190]},
   {wall:[72,90,87],floor:[42,57,53],ceil:[38,49,45],fog:[18,35,30],glow:[148,238,156],accent:[180,133,220]}
  ];
+ const deeperThemes=[
+  // pale wallpaper / faded carpet, glazed ceramic, varnished timber, oxidised steel,
+  // green-glass corridors, pitch-black stone, and an overlit unreal tiled void
+  {wall:[133,127,87],floor:[72,70,46],ceil:[102,99,77],fog:[43,42,28],glow:[231,226,168],accent:[133,184,141]},
+  {wall:[75,109,118],floor:[42,81,91],ceil:[44,67,77],fog:[16,36,44],glow:[164,229,244],accent:[227,149,199]},
+  {wall:[115,82,65],floor:[84,49,55],ceil:[62,45,40],fog:[41,23,28],glow:[239,165,111],accent:[214,100,142]},
+  {wall:[84,81,78],floor:[49,53,57],ceil:[45,52,57],fog:[25,29,34],glow:[196,131,101],accent:[102,210,221]},
+  {wall:[70,110,95],floor:[31,63,53],ceil:[50,79,67],fog:[14,37,30],glow:[142,253,190],accent:[202,125,229]},
+  {wall:[56,51,72],floor:[39,31,52],ceil:[29,30,48],fog:[18,11,34],glow:[177,144,248],accent:[242,110,180]},
+  {wall:[134,119,132],floor:[69,80,99],ceil:[118,120,137],fog:[46,38,59],glow:[216,217,255],accent:[248,144,196]}
+ ];
  function rnd(){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296}
  function hash(x,y){let v=Math.imul(x+47,374761393)+Math.imul(y+71,668265263);v=Math.imul(v^(v>>>13),1274126177);return ((v^(v>>>16))>>>0)/4294967295}
  function at(x,y){return x<0||y<0||x>=M||y>=M?1:grid[y*M+x]}
  function rect(x1,y1,x2,y2,v=0){for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++)grid[y*M+x]=v}
  function light(x,y,strength=1){lights.push({x,y,strength})}
+ // Beyond the third portal the plan ceases to be the recognisable entrance.
+ // A connected spine of offset galleries guarantees an exit while annexes,
+ // repeated piers, constrictions and vacant halls make the layout uncanny.
+ function deeper(n){
+  const mode=n%5,oddity=Math.min(1,(n-3)/9),spine=new Uint8Array(M*M),nodes=[{x:32,y:56}];
+  for(let y=46;y>=6;y-=10){
+   const prev=nodes[nodes.length-1],direction=prev.x<23?1:prev.x>41?-1:rnd()<.5?-1:1;
+   nodes.push({x:clamp(prev.x+direction*(7+Math.floor(rnd()*14)),10,53),y});
+  }
+  nodes.push({x:32,y:5});
+  function carve(x1,y1,x2,y2,safe=false){
+   x1=clamp(Math.round(x1),3,60);x2=clamp(Math.round(x2),3,60);y1=clamp(Math.round(y1),4,59);y2=clamp(Math.round(y2),4,59);
+   rect(x1,y1,x2,y2);if(safe)for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++)spine[y*M+x]=1;
+  }
+  const passage=mode===1||n>8&&mode===3?1:mode===4?3:2;
+  for(let i=0;i<nodes.length;i++){
+   const a=nodes[i];if(i>0){const b=nodes[i-1],mid=Math.round((a.y+b.y)/2);
+    carve(b.x-passage,mid,b.x+passage,b.y,true);
+    carve(Math.min(a.x,b.x)-passage,mid-passage,Math.max(a.x,b.x)+passage,mid+passage,true);
+    carve(a.x-passage,a.y,a.x+passage,mid,true);
+   }
+   if(i===0){carve(28,53,36,59,true);light(32.5,55.5,.94);continue}
+   if(i===nodes.length-1){carve(29,4,35,8,true);continue}
+   const rx=mode===2?12+Math.floor(oddity*5):mode===1?4:5+Math.floor(rnd()*8),ry=mode===3?5:3+Math.floor(rnd()*3);
+   carve(a.x-rx,a.y-ry,a.x+rx,a.y+ry);
+   light(a.x+.5,a.y+.5,(mode===3?.6:1.15)*(1-oddity*.25));
+   // Blind annexes extend in alternating directions, sometimes forming a loop.
+   const ax=clamp(a.x+(a.x<32?1:-1)*(rx+6),5,58),ay=clamp(a.y+Math.floor(rnd()*5)-2,9,51);
+   carve(Math.min(a.x,ax),ay-1,Math.max(a.x,ax),ay+1);
+   carve(ax-4,ay-3,ax+4,ay+3);
+   light(ax+.5,ay+.5,mode===3?.42:.62);
+   if(mode===2||mode===4){
+    for(let xx=Math.max(4,a.x-rx+2);xx<a.x+rx-1&&xx<60;xx+=4){
+     for(let yy=a.y-2;yy<=a.y+2;yy+=4){
+      if(!at(xx,yy)&&!spine[yy*M+xx]&&!spine[yy*M+xx+1])grid[yy*M+xx]=3;
+     }
+    }
+   }
+  }
+  // Lights and ominously repeated recesses are inset into existing walls;
+  // never create a solid cell in the walking route.
+  for(let y=5;y<59;y++)for(let x=4;x<59;x++)if(at(x,y)===1&&(at(x+1,y)===0||at(x-1,y)===0||at(x,y+1)===0||at(x,y-1)===0)){
+   const h=hash(x+n*13,y+n*3);
+   if(h<.045){grid[y*M+x]=2;light(x+.5,y+.5,.7)}
+   else if(h<.11)grid[y*M+x]=5;
+  }
+ }
  function build(n){
-  seed=(83221+Math.imul(n+1,93871))|0;grid.fill(1);lights.length=0;theme=themes[n%themes.length];ceiling=n%3===1?4.7:n%3===2?3.1:3.6;
+  seed=(83221+Math.imul(n+1,93871))|0;grid.fill(1);lights.length=0;
+  material=n===0?0:1+((n-1)%7);
+  theme=n===0?themes[0]:deeperThemes[material-1];
+  ceiling=n===0?3.6:n===1?2.6:n===2?4.3:n>=7?[1.8,8.8,2.65,7.3,2.1][n%5]:[2.2,7.2,3.1,5.8,2.5][n%5];
+  fogDensity=n===0?.047:Math.min(.092,.043+n*.003);
+  if(n>=3)deeper(n);else{
   // The entrance and central axis provide orientation; each chamber branches
   // into different silent side rooms and uses its own colonnade arrangement.
   rect(29,42,35,59);rect(13,11,51,43);rect(29,4,35,13);
@@ -48,18 +111,53 @@
     if(at(xx,yy)===0){rect(xx,yy,xx+1,yy+1,3);light(xx+2.2,yy+.5,.65)}
    }
   }
+  }
   for(let x=30;x<=34;x++)grid[3*M+x]=4;
   portalX=32.5;portalY=4.3;light(32.5,4.6,2.6);light(32.5,9,1.0);
   // Baked diffuse light field. Smooth interpolation avoids visible tile boundaries.
   for(let y=0;y<M;y++)for(let x=0;x<M;x++){let sum=0;for(const l of lights){const dx=x+.5-l.x,dy=y+.5-l.y;sum+=l.strength*Math.exp(-(dx*dx+dy*dy)/15)}illum[y*M+x]=Math.min(1.65,sum)}
-  px=32.5;py=56.5;angle=-Math.PI/2;pitch=0;vx=vy=0;dirty=true;
+  px=32.5;py=56.5;angle=-Math.PI/2;pitch=0;vx=vy=0;makeMaterials(n);dirty=true;
  }
  function lightAt(x,y){
-  x=clamp(x-.5,0,M-1.001);y=clamp(y-.5,0,M-1.001);const a=x|0,b=y|0,f=x-a,g=y-b,i=b*M+a;
+  x=clamp(x-.5,0,M-1.001);y=clamp(y-.5,0,M-1.001);const a=Math.min(M-2,x|0),b=Math.min(M-2,y|0),f=x-a,g=y-b,i=b*M+a;
   return lerp(lerp(illum[i],illum[i+1],f),lerp(illum[i+M],illum[i+M+1],f),g)
  }
- const SIZE=64,MASK=63,tex=new Uint8Array(SIZE*SIZE),tile=new Uint8Array(SIZE*SIZE);
+ const SIZE=64,MASK=63,tex=new Uint8Array(SIZE*SIZE),tile=new Uint8Array(SIZE*SIZE),ceilTex=new Uint8Array(SIZE*SIZE);
  for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){let n=hash(x,y)*.45+hash(x>>2,y>>2)*.30+hash(x>>4,y>>4)*.25;const seam=x===0||y===0,stain=Math.sin(x*.14+y*.025)*6+Math.sin(y*.1)*3;tex[y*SIZE+x]=clamp(101+85*n+stain-(seam?35:0),0,255);tile[y*SIZE+x]=clamp(106+76*n-(x<2||y<2?48:0)+(x===2||y===2?15:0),0,255)}
+ // Each depth has genuinely different pixel material maps. The original
+ // concrete is retained at the entrance; further rooms use original patterns.
+ function makeMaterials(n){
+  if(!n){ceilTex.set(tile);return}
+  for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+   const i=y*64+x,h=hash(x+n*19,y+n*7),coarse=hash((x>>3)+n*7,(y>>3)+n*3),noise=(h-.5)*28+(coarse-.5)*36;
+   let wall=145+noise,fl=138+noise,ce=147+noise;
+   if(material===1){ // wallpaper, damp carpet, perforated office ceiling
+    const motif=Math.sin(x*.39+Math.sin(y*.2)*.9)*Math.cos(y*.29);
+    wall=155+noise-23*Math.max(0,motif)-28*Math.max(0,Math.sin(x*.12+y*.052+2));
+    fl=118+noise*1.7+((x+y)%2)*8;ce=152+noise*.3-((x%8===2&&y%8===2)?35:0);
+   }else if(material===2){ // glazed small ceramic squares and dark wet floor
+    wall=170+noise*.43-((x%16<2||y%16<2)?78:0)+((x%16===2||y%16===2)?24:0);
+    fl=132+noise*.45-((x%32<2||y%32<2)?56:0)+Math.sin(x*.19+y*.065)*15;ce=132+noise*.45-(x<2||y<2?42:0);
+   }else if(material===3){ // veneer, velvet and panel joints
+    wall=145+Math.sin(x*.37+Math.sin(y*.09)*1.2)*21+noise*.6-(x%16<2?56:0);
+    fl=131+noise*1.3+Math.sin(x*.78)*10+Math.sin(y*.78)*10;ce=112+noise*.7-(x%32<2?48:0);
+   }else if(material===4){ // corroded metal / industrial panels
+    wall=144+Math.sin(x*.79)*29+noise+Math.max(0,Math.sin(x*.13+y*.16))*18;
+    fl=116+noise-((x%16===1&&y%16===1)?57:0)+(x<2||y<2?-40:0);ce=112+noise-((x%8<2)?35:0);
+   }else if(material===5){ // green glass blocks
+    wall=151+noise*.5-((x%16<2||y%32<2)?67:0)+Math.sin(x*.2-y*.08)*14;
+    fl=132+Math.sin(x*.16+y*.1)*13+noise*.6;ce=136+noise*.6-((x%32<2||y%32<2)?42:0);
+   }else if(material===6){ // polished veined obsidian
+    wall=112+noise*.45+Math.pow(Math.abs(Math.sin(x*.11+y*.27+Math.sin(y*.12)*2)),14)*66;
+    fl=122+noise*.4+Math.sin(x*.14+y*.17)*18;ce=101+noise*.6;
+   }else{ // an impossible checker of enamel, fibrous walls and ceiling squares
+    const check=((x>>4)^(y>>4))&1;
+    wall=158+noise-38*Math.max(0,Math.cos(x*.29+Math.sin(y*.21)*3));
+    fl=(check?185:67)+noise*.4;ce=(check?155:110)+noise*.45;
+   }
+   tex[i]=clamp(wall,0,255);tile[i]=clamp(fl,0,255);ceilTex[i]=clamp(ce,0,255);
+  }
+ }
  function resize(){const a=innerWidth/Math.max(1,innerHeight);W=Math.max(180,Math.min(touch?360:520,Math.round((touch?260:300)*a)));H=Math.round(W/a);if(H>520){H=520;W=Math.round(H*a)}C.width=W;C.height=H;image=ctx.createImageData(W,H);pix=new Uint32Array(image.data.buffer);projection=Math.max(W,H*.75)/(2*Math.tan(.59));aspect=W/H;dirty=true}
  addEventListener('resize',resize,{passive:true});resize();build(0);
  function pack(r,g,b){return (255<<24)|(clamp(b,0,255)|0)<<16|(clamp(g,0,255)|0)<<8|(clamp(r,0,255)|0)}
@@ -71,22 +169,26 @@
   // the diffuse glow from architectural lighting recessed into the ceiling.
   for(let y=0;y<H;y++){
    const floor=y>horizon,plane=floor?eye:ceiling-eye,d=plane*projection/Math.max(.5,Math.abs(y-horizon));
-   const f=1-Math.exp(-d*.047),base=floor?theme.floor:theme.ceil;
+   const f=1-Math.exp(-d*fogDensity),base=floor?theme.floor:theme.ceil;
    let wx=px+d*leftX,wy=py+d*leftY;
    const ix=d*stepX,iy=d*stepY;
    for(let x=0;x<W;x++,wx+=ix,wy+=iy){
     if(d>42){pix[y*W+x]=pack(...theme.fog);continue}
     const a=wx|0,b=wy|0,fx=wx-a,fy=wy-b,light=lightAt(wx,wy);
-    let val=tile[((fy*64)&MASK)*64+((fx*64)&MASK)]/139,emit=0;
+    let val=(floor?tile:ceilTex)[((fy*64)&MASK)*64+((fx*64)&MASK)]/139,emit=0;
     if(!floor){
      // Long, broken, recessed light slots. No signage, sprites or game assets.
-     const slot=(Math.abs(wx-32.5)<.055&&(b%5!==0)&&b>=5&&b<=58)||(Math.abs((wx-21.5)%21)<.055&&fy>.12&&fy<.90&&b>14&&b<42);
-     if(slot&&at(a,b)===0){emit=.52;val=1.1}
-     else if(fx<.035||fy<.035)val*=.68;
+     const slot=material===0?((Math.abs(wx-32.5)<.055&&(b%5!==0)&&b>=5&&b<=58)||(Math.abs((wx-21.5)%21)<.055&&fy>.12&&fy<.90&&b>14&&b<42)):
+       material===1||material===7?(a%4===0&&b%5===0&&fx>.18&&fx<.82&&fy>.15&&fy<.85):
+       material===2||material===5?(a%5===0&&b%3===0&&fx>.40&&fx<.60&&fy>.12&&fy<.88):
+       (a%4===0&&b%6===0&&fx>.28&&fx<.72&&fy>.22&&fy<.78);
+     if(slot&&at(a,b)===0){emit=material===6?.34:.60;val=1.1}
+     else if(material===0&&(fx<.035||fy<.035))val*=.68;
     } else {
      // Damp concrete catches a thin ghost of the overhead strip.
      const stripe=Math.abs(wx-32.5)<.08&&b>=5&&b<=58;
-     if(stripe)emit=.065*light;
+     if(stripe&&material===0)emit=.065*light;
+     if(material===2||material===5||material===6)emit+=.10*light*Math.max(0,1-Math.abs(fx-.5)*5);
      val*=.82+.14*hash(a,b);
     }
     pix[y*W+x]=shade(base,f,light,val,emit);
@@ -99,7 +201,7 @@
    let ax=(rayX<0?px-mx:mx+1-px)*deltaX,ay=(rayY<0?py-my:my+1-py)*deltaY,side=0,kind=0,d;
    for(let i=0;i<100;i++){if(ax<ay){d=ax;ax+=deltaX;mx+=sx;side=0}else{d=ay;ay+=deltaY;my+=sy;side=1}kind=at(mx,my);if(kind)break}
    if(!kind||!Number.isFinite(d))continue;d=Math.max(.04,d);
-   const wx=px+rayX*d,wy=py+rayY*d,light=lightAt(wx-rayX*.30,wy-rayY*.30),f=1-Math.exp(-d*.047);
+   const wx=px+rayX*d,wy=py+rayY*d,light=lightAt(wx-rayX*.30,wy-rayY*.30),f=1-Math.exp(-d*fogDensity);
    let u=side===0?wy:wx;u-=Math.floor(u);if(side===0&&rayX>0||side===1&&rayY<0)u=1-u;
    const top=horizon-(ceiling-eye)*projection/d,bottom=horizon+eye*projection/d,cs=side?.89:1;
    const y0=Math.max(0,Math.ceil(top)),y1=Math.min(H-1,Math.floor(bottom)),tx=(u*64)&MASK;
@@ -108,7 +210,7 @@
     const z=(bottom-y)*d/projection,v=z-Math.floor(z),ty=((1-v)*64)&MASK;
     let val=tex[ty*64+tx]/145*cs*tone,emit=0,alt=false;
     if(kind===3){val*=.57;if(u<.05||u>.95)val*=.65;if(z%1<.055)val*=.76}
-    if(kind===1){if(z%1<.025)val*=.59;if(u<.018||u>.978)val*=.75}
+    if(kind===1){if(material===0){if(z%1<.025)val*=.59;if(u<.018||u>.978)val*=.75}else if(material===1||material===3){if(z<.16)val*=.47;if(z>.16&&z<.19)val*=.68}if(material===6&&z>.18&&z<ceiling-.15)emit=.045;}
     if(kind===5){val*=.70;if((u*5)%1<.12)val*=.54;if(z%1<.03)val*=.73;}
     if(kind===2){
      val*=.64;
@@ -144,7 +246,7 @@
   const openness=(py<43&&py>12&&px>14&&px<51)?1:.3;
   // Acoustics belong to the actual spaces, not just the portal number.
   // Entry, hall, west/east annexes, gateway and rear galleries have their own character.
-  const area=py>43?(px<29||px>36?5:0):py<12?4:px<14.5?2:px>50.5?3:1;
+  const area=sector<3?(py>43?(px<29||px>36?5:0):py<12?4:px<14.5?2:px>50.5?3:1):Math.max(0,Math.min(5,Math.floor((59-py)/10)));
   window.roomSound?.(sector,openness,Math.min(1,Math.hypot(vx,vy)/2.1),area);
  }
  function loop(now){requestAnimationFrame(loop);if(document.hidden){last=now;return}const dt=Math.min(.065,last?(now-last)/1000:0);last=now;advance(dt);if((dirty&&now-lastDraw>=(touch?24:14))||now-lastDraw>100){draw();dirty=false;lastDraw=now}}
