@@ -6,6 +6,8 @@
  let W,H,image,pix,projection,aspect,sector=0,seed=83221,grid=new Uint8Array(M*M),illum=new Float32Array(M*M),portalX=32.5,portalY=4.3,ceiling=3.5;
  let px=32.5,py=56.5,angle=-Math.PI/2,pitch=0,walk=0,vx=0,vy=0,changing=false;
  let theme,material=0,ambient=.14,fogDensity=.047,clock=0,last=0,dirty=true,lastDraw=0;const keys=new Set(),lights=[];
+ const staticIllum=new Float32Array(M*M),dust=[],rand=(a,b)=>a+(b-a)*Math.random();
+ let wallDepth,flicker=null,nextFlicker=0,flickerGain=1;
  const themes=[
   {wall:[79,91,101],floor:[47,60,65],ceil:[42,51,57],fog:[18,36,42],glow:[107,231,213],accent:[186,133,99]},
   {wall:[95,79,99],floor:[59,48,65],ceil:[48,38,55],fog:[36,23,44],glow:[205,146,245],accent:[112,173,187]},
@@ -119,11 +121,79 @@
   portalX=32.5;portalY=4.3;light(32.5,4.6,2.6);light(32.5,9,1.0);
   // Baked diffuse light field. Smooth interpolation avoids visible tile boundaries.
   for(let y=0;y<M;y++)for(let x=0;x<M;x++){let sum=0;for(const l of lights){const dx=x+.5-l.x,dy=y+.5-l.y;sum+=l.strength*Math.exp(-(dx*dx+dy*dy)/15)}illum[y*M+x]=Math.min(1.65,sum)}
-  px=32.5;py=56.5;angle=-Math.PI/2;pitch=0;vx=vy=0;makeMaterials(n);dirty=true;
+  staticIllum.set(illum);
+  px=32.5;py=56.5;angle=-Math.PI/2;pitch=0;vx=vy=0;makeMaterials(n);resetAtmosphere();dirty=true;
  }
  function lightAt(x,y){
   x=clamp(x-.5,0,M-1.001);y=clamp(y-.5,0,M-1.001);const a=Math.min(M-2,x|0),b=Math.min(M-2,y|0),f=x-a,g=y-b,i=b*M+a;
   return lerp(lerp(illum[i],illum[i+1],f),lerp(illum[i+M],illum[i+M+1],f),g)
+ }
+ // Local light failure: an occasional slow irregular dropout, not a strobe.
+ function resetAtmosphere(){
+  flicker=null;flickerGain=1;nextFlicker=clock+rand(9,19);dust.length=0;
+  if(!reduced)for(let i=0;i<(touch?92:135);i++)dust.push(spawnDust(true));
+ }
+ function spawnDust(initial=false){
+  for(let tries=0;tries<18;tries++){
+   const a=rand(0,TAU),r=Math.sqrt(Math.random())*10,x=px+Math.cos(a)*r,y=py+Math.sin(a)*r;
+   if(at(Math.floor(x),Math.floor(y))!==0)continue;
+   const life=rand(9,23);
+   return {x,y,z:rand(.18,ceiling-.16),vx:rand(-.048,.048),vy:rand(-.048,.048),vz:rand(-.035,.012),phase:rand(0,TAU),life,age:initial?rand(0,life):0};
+  }
+  return {x:px,y:py,z:rand(.18,ceiling-.16),vx:0,vy:0,vz:-.02,phase:0,life:10,age:0};
+ }
+ const smooth=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t)};
+ function updateAtmosphere(dt){
+  if(reduced)return;
+  for(let i=0;i<dust.length;i++){
+   const p=dust[i];p.age+=dt;
+   p.x+=(p.vx+Math.cos(clock*.38+p.phase)*.026)*dt;p.y+=(p.vy+Math.sin(clock*.29+p.phase)*.026)*dt;p.z+=p.vz*dt;
+   if(p.age>=p.life||p.z<.12||p.z>ceiling-.10||Math.hypot(p.x-px,p.y-py)>12||at(Math.floor(p.x),Math.floor(p.y))!==0)dust[i]=spawnDust();
+  }
+  if(!flicker&&clock>=nextFlicker){
+   const candidates=[],dx=Math.cos(angle),dy=Math.sin(angle);
+   for(let y=Math.max(6,Math.floor(py)-13);y<Math.min(M-1,py+13);y++)for(let x=Math.max(1,Math.floor(px)-13);x<Math.min(M-1,px+13);x++){
+    const kind=at(x,y),ceilingSlot=kind===0&&(material===0?x===32&&y%5!==0:material===1||material===7?x%4===0&&y%5===0:material===2||material===5?x%5===0&&y%3===0:x%4===0&&y%6===0);
+    if(kind!==2&&!ceilingSlot||y<11&&Math.abs(x-32)<5)continue;
+    const ax=x+.5-px,ay=y+.5-py,d=Math.hypot(ax,ay);
+    if(d<11&&d>1&&ax*dx+ay*dy>d*.20){
+     let visible=true;for(let k=.4;k<d-.55;k+=.4){const a=Math.floor(px+ax*k/d),b=Math.floor(py+ay*k/d);if(a===x&&b===y)break;if(at(a,b)!==0){visible=false;break}}
+     if(visible)candidates.push({x,y,ceilingSlot});
+    }
+   }
+   if(candidates.length){
+    const p=candidates[Math.floor(Math.random()*candidates.length)];
+    flicker={...p,start:clock,hold:rand(.55,1.2),strength:rand(.60,.84),echo:Math.random()<.4};
+   }else nextFlicker=clock+rand(3,6);
+  }
+  if(flicker){
+   const f=flicker,t=clock-f.start;
+   const dip=smooth(0,.30,t)*(1-smooth(f.hold+.30,f.hold+.85,t));
+   const echo=f.echo?.28*smooth(f.hold+1.15,f.hold+1.45,t)*(1-smooth(f.hold+1.70,f.hold+2.1,t)):0;
+   const gain=1-f.strength*Math.max(dip,echo);
+   if(Math.abs(gain-flickerGain)>.012||t>f.hold+2.15){
+    flickerGain=gain;illum.set(staticIllum);
+    for(let y=Math.max(0,f.y-7);y<=Math.min(M-1,f.y+7);y++)for(let x=Math.max(0,f.x-7);x<=Math.min(M-1,f.x+7);x++){
+     const d=(x-f.x)*(x-f.x)+(y-f.y)*(y-f.y),i=y*M+x;
+     illum[i]*=1-(1-gain)*.84*Math.exp(-d/11);
+    }
+    dirty=true;
+   }
+   if(t>f.hold+2.15){flicker=null;flickerGain=1;illum.set(staticIllum);nextFlicker=clock+rand(sector>2?12:20,sector>2?29:42);dirty=true}
+  }
+ }
+ function drawDust(dx,dy,sideX,sideY,eye,horizon){
+  for(const p of dust){
+   const ax=p.x-px,ay=p.y-py,d=ax*dx+ay*dy;
+   if(d<.65||d>10)continue;
+   const x=Math.round(W*.5+projection*(ax*sideX+ay*sideY)/d),y=Math.round(horizon-(p.z-eye)*projection/d);
+   if(x<0||x>=W||y<0||y>=H||d>=wallDepth[x]-.06)continue;
+   const light=lightAt(p.x,p.y),fade=smooth(0,1.3,p.age)*(1-smooth(p.life-2,p.life,p.age));
+   const opacity=clamp((light-.10)*.27,0,.29)*fade*(1-smooth(6,10,d))*smooth(.65,1.4,d);
+   if(opacity<.035)continue;
+   const i=y*W+x,v=pix[i],g=theme.glow;
+   pix[i]=pack(lerp(v&255,g[0],opacity),lerp((v>>>8)&255,g[1],opacity),lerp((v>>>16)&255,g[2],opacity));
+  }
  }
  const SIZE=64,MASK=63,tex=new Uint8Array(SIZE*SIZE),tile=new Uint8Array(SIZE*SIZE),ceilTex=new Uint8Array(SIZE*SIZE);
  for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){let n=hash(x,y)*.45+hash(x>>2,y>>2)*.30+hash(x>>4,y>>4)*.25;const seam=x===0||y===0,stain=Math.sin(x*.14+y*.025)*6+Math.sin(y*.1)*3;tex[y*SIZE+x]=clamp(101+85*n+stain-(seam?35:0),0,255);tile[y*SIZE+x]=clamp(106+76*n-(x<2||y<2?48:0)+(x===2||y===2?15:0),0,255)}
@@ -161,7 +231,7 @@
    tex[i]=clamp(wall,0,255);tile[i]=clamp(fl,0,255);ceilTex[i]=clamp(ce,0,255);
   }
  }
- function resize(){const a=innerWidth/Math.max(1,innerHeight);W=Math.max(180,Math.min(touch?360:520,Math.round((touch?260:300)*a)));H=Math.round(W/a);if(H>520){H=520;W=Math.round(H*a)}C.width=W;C.height=H;image=ctx.createImageData(W,H);pix=new Uint32Array(image.data.buffer);projection=Math.max(W,H*.75)/(2*Math.tan(.59));aspect=W/H;dirty=true}
+ function resize(){const a=innerWidth/Math.max(1,innerHeight);W=Math.max(180,Math.min(touch?360:520,Math.round((touch?260:300)*a)));H=Math.round(W/a);if(H>520){H=520;W=Math.round(H*a)}C.width=W;C.height=H;image=ctx.createImageData(W,H);pix=new Uint32Array(image.data.buffer);wallDepth=new Float32Array(W);projection=Math.max(W,H*.75)/(2*Math.tan(.59));aspect=W/H;dirty=true}
  addEventListener('resize',resize,{passive:true});resize();build(0);
  function pack(r,g,b){return (255<<24)|(clamp(b,0,255)|0)<<16|(clamp(g,0,255)|0)<<8|(clamp(r,0,255)|0)}
  function shade(base,f,l,brightness,em=0,alt=false){const fog=theme.fog,glow=alt?theme.accent:theme.glow;const k=brightness*(ambient+l*(.52+.35*l));const a=1-f;return pack((base[0]*k+glow[0]*(l*.055+em))*a+fog[0]*f,(base[1]*k+glow[1]*(l*.055+em))*a+fog[1]*f,(base[2]*k+glow[2]*(l*.055+em))*a+fog[2]*f)}
@@ -185,7 +255,7 @@
        material===1||material===7?(a%4===0&&b%5===0&&fx>.18&&fx<.82&&fy>.15&&fy<.85):
        material===2||material===5?(a%5===0&&b%3===0&&fx>.40&&fx<.60&&fy>.12&&fy<.88):
        (a%4===0&&b%6===0&&fx>.28&&fx<.72&&fy>.22&&fy<.78);
-     if(slot&&at(a,b)===0){emit=material===6?.34:.60;val=1.1}
+     if(slot&&at(a,b)===0){emit=material===6?.34:.60;val=1.1;if(flicker&&(flicker.ceilingSlot?a===flicker.x&&b===flicker.y:Math.abs(a-flicker.x)+Math.abs(b-flicker.y)<=1))emit*=flickerGain}
      else if(material===0&&(fx<.035||fy<.035))val*=.68;
     } else {
      // Damp concrete catches a thin ghost of the overhead strip.
@@ -198,12 +268,13 @@
    }
   }
   // One DDA ray per pixel column. Wall textures are anchored in world space.
+  wallDepth.fill(Infinity);
   for(let x=0;x<W;x++){
    const rayX=leftX+x*stepX,rayY=leftY+x*stepY;
    let mx=px|0,my=py|0,deltaX=Math.abs(1/(rayX||1e-9)),deltaY=Math.abs(1/(rayY||1e-9)),sx=rayX<0?-1:1,sy=rayY<0?-1:1;
    let ax=(rayX<0?px-mx:mx+1-px)*deltaX,ay=(rayY<0?py-my:my+1-py)*deltaY,side=0,kind=0,d;
    for(let i=0;i<100;i++){if(ax<ay){d=ax;ax+=deltaX;mx+=sx;side=0}else{d=ay;ay+=deltaY;my+=sy;side=1}kind=at(mx,my);if(kind)break}
-   if(!kind||!Number.isFinite(d))continue;d=Math.max(.04,d);
+   if(!kind||!Number.isFinite(d))continue;d=Math.max(.04,d);wallDepth[x]=d;
    const wx=px+rayX*d,wy=py+rayY*d,light=lightAt(wx-rayX*.30,wy-rayY*.30),f=1-Math.exp(-d*fogDensity);
    let u=side===0?wy:wx;u-=Math.floor(u);if(side===0&&rayX>0||side===1&&rayY<0)u=1-u;
    const top=horizon-(ceiling-eye)*projection/d,bottom=horizon+eye*projection/d,cs=side?.89:1;
@@ -220,6 +291,7 @@
      const strip=u>.43&&u<.57&&z>.18&&z<ceiling-.22;
      if(strip){emit=.94;val=.7;alt=mx===28||mx===3}
      else if(Math.abs(u-.5)<.16&&z>.15&&z<ceiling-.18){emit=.11;val*=.62}
+     if(flicker&&!flicker.ceilingSlot&&mx===flicker.x&&my===flicker.y)emit*=flickerGain;
     }
     if(kind===4){
      const central=mx>=31&&mx<=33,inner=central&&z>.07&&z<ceiling-.10,frame=z<.12||z>ceiling-.16||!central;
@@ -230,6 +302,7 @@
     pix[y*W+x]=shade(base,f,light,val,emit,alt);
    }
   }
+  if(!reduced)drawDust(dx,dy,sideX,sideY,eye,horizon);
   ctx.putImageData(image,0,0);
  }
  function free(x,y){const r=.19;return !at(Math.floor(x-r),Math.floor(y-r))&&!at(Math.floor(x+r),Math.floor(y-r))&&!at(Math.floor(x-r),Math.floor(y+r))&&!at(Math.floor(x+r),Math.floor(y+r))}
@@ -244,7 +317,7 @@
   const targetX=(Math.cos(angle)*fw-Math.sin(angle)*str)*speed/mag,targetY=(Math.sin(angle)*fw+Math.cos(angle)*str)*speed/mag;
   const k=1-Math.exp(-dt*12);vx=lerp(vx,targetX,k);vy=lerp(vy,targetY,k);
   if(!changing){if(free(px+vx*dt,py))px+=vx*dt;if(free(px,py+vy*dt))py+=vy*dt}
-  walk+=Math.hypot(vx,vy)*dt;clock+=dt;if(Math.hypot(vx,vy)>.008)dirty=true;
+  walk+=Math.hypot(vx,vy)*dt;clock+=dt;updateAtmosphere(dt);if(Math.hypot(vx,vy)>.008)dirty=true;
   if(!changing&&Math.hypot(px-portalX,py-portalY)<1.2){changing=true;fade.classList.add('on');setTimeout(()=>{sector++;build(sector);window.roomSound?.(sector,.3,0,0);fade.classList.remove('on');changing=false;status.textContent='Entered a new chamber'},690)}
   const openness=(py<43&&py>12&&px>14&&px<51)?1:.3;
   // Acoustics belong to the actual spaces, not just the portal number.
