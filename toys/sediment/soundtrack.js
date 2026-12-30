@@ -94,12 +94,17 @@
  }
  function turnOff(){
   generation++;ready=false;window.sedimentSoundFeed=undefined;update(false,'Sound fading out');ramp(0,2.2);clearTimeout(sleep);
-  sleep=setTimeout(()=>{if(!enabled){for(const v of voices){try{v.stop()}catch{}}ctx.suspend().catch(()=>{})}},2400);
+  sleep=setTimeout(()=>{if(!enabled){for(const v of voices){try{v.stop()}catch{}}ctx.suspend().catch(()=>{});if('audioSession' in navigator){try{navigator.audioSession.type='auto'}catch{}}}},2400);
  }
+ // Safari can interrupt audio when the operating system suspends the page.
+ // Resume an already-enabled session when the page becomes available again.
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&enabled&&ready&&ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});
+ });
  button.addEventListener('click',async()=>{
   if(enabled){turnOff();return}if(!Ctx)return;
   clearTimeout(sleep);const token=++generation;
-  try{setup();if('audioSession' in navigator){try{navigator.audioSession.type='ambient'}catch{}}const resume=ctx.resume();update(true,'Loading piano recording');await resume;await load();if(token!==generation||!enabled)return;
+  try{setup();if('audioSession' in navigator){try{navigator.audioSession.type='playback'}catch{}}const resume=ctx.resume();update(true,'Loading piano recording');await resume;await load();if(token!==generation||!enabled)return;
    ready=true;bus.gain.setValueAtTime(.14,ctx.currentTime);energy=activity=contacts=position=0;last=-1;lastActive=-100;next=ctx.currentTime;window.sedimentSoundFeed=feed;ramp(.80,1.8);update(true,'Sound enabled');
   }catch(e){if(token!==generation)return;ready=false;window.sedimentSoundFeed=undefined;update(false,'Sound unavailable');console.warn('Sediment sound:',e)}
  });

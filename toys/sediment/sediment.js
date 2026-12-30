@@ -53,7 +53,7 @@
      tone[i]=int(9);mobility[i]=int(256);
    }
  }
- let elapsed=0,last=0,acc=0,tick=0,still=0,active=false,turning=false,raf=0,phaseA=rnd()*6.28,phaseB=rnd()*6.28;
+ let elapsed=0,last=0,acc=0,tick=0,still=0,active=false,turning=false,raf=0,backgroundTimer=0,wasBackground=false,phaseA=rnd()*6.28,phaseB=rnd()*6.28;
  const density=[0,.115,.155,.20,.245,.275,.34,.38];
  function render(){
    pix.set(bg);glowPix.fill(0);
@@ -163,29 +163,52 @@
    }
    frame.style.transform='scale('+scale+') rotateZ('+tilt+'deg) rotateX('+flipAngle+'deg)';
  }
- function wake(){if(active)return;active=true;still=0;last=performance.now();raf=requestAnimationFrame(loop);}
+ // requestAnimationFrame stops when the browser tab is hidden. Continue the
+ // same simulation using a timer, without wasting work on invisible pixels.
+ function stopClock(){if(raf){cancelAnimationFrame(raf);raf=0;}if(backgroundTimer){clearTimeout(backgroundTimer);backgroundTimer=0;}}
+ function schedule(){
+   if(!active)return;
+   if(document.hidden){
+     backgroundTimer=setTimeout(()=>{backgroundTimer=0;loop(performance.now());},acc>=1/32?0:25);
+   }else raf=requestAnimationFrame(now=>{raf=0;loop(now);});
+ }
+ function wake(){if(active)return;active=true;still=0;last=performance.now();wasBackground=document.hidden;schedule();}
  function loop(now){
    if(!active)return;
-   if(motionEnabled&&motionFlat&&!dragging){active=false;quietSound();render();return;}
-   const dt=Math.min(.10,(now-last)/1000||.016);last=now;
-   elapsed+=dt;acc+=dt;
+   const hidden=document.hidden,catchingUp=hidden||wasBackground||acc>.12;
+   if(motionEnabled&&motionFlat&&!dragging){active=false;quietSound();if(!hidden)render();return;}
+   const dt=Math.max(0,(now-last)/1000);last=now;wasBackground=hidden;
+   // Background timers may be delayed, especially on iOS. Retain elapsed
+   // time as simulation debt and work through it in bounded batches.
+   acc+=catchingUp?Math.min(dt,600):Math.min(.10,dt||.016);
    let moved=0,steps=0,interval=1/32;
+   const deadline=performance.now()+(hidden?75:12),limit=catchingUp?64:3;
    soundFall=soundSlide=soundContact=soundPan=soundCount=0;
-   while(acc>=interval&&steps<3){moved+=step(1);acc-=interval;steps++;}
+   while(active&&acc>=interval&&steps<limit){
+     elapsed+=interval;
+     const changes=step(1);moved+=changes;acc-=interval;steps++;
+     still=changes?0:still+1;
+     if(!dragging&&still>=64){
+       if(!mobilityRemains()){active=false;acc=0;status.textContent='Tap to flip';break;}
+       still=0;
+     }
+     if(catchingUp&&performance.now()>=deadline)break;
+   }
    if(steps){
-     render();still=moved?0:still+steps;
-     window.sedimentSoundFeed?.(soundFall/steps,soundSlide/steps,soundContact/steps,soundCount?soundPan/soundCount:0);
+     if(!hidden)render();
+     if(active)window.sedimentSoundFeed?.(soundFall/steps,soundSlide/steps,soundContact/steps,soundCount?soundPan/soundCount:0);
+     else quietSound();
    }
-   // Never mistake a temporary pause in the falling grains for a settled bed.
-   if(!dragging&&still>=64){
-     if(!mobilityRemains()){active=false;status.textContent='Tap to flip';quietSound();render();return;}
-     still=0;
-   }
-   raf=requestAnimationFrame(loop);
+   schedule();
  }
+ document.addEventListener('visibilitychange',()=>{
+   stopClock();
+   if(document.hidden){wasBackground=true;if(active)loop(performance.now());}
+   else {if(active)loop(performance.now());render();}
+ });
  function flip(){
    if(turning||dragging)return;
-   turning=true;active=false;quietSound();cancelAnimationFrame(raf);status.textContent='Turning';
+   turning=true;active=false;quietSound();stopClock();status.textContent='Turning';
    // The top edge tilts toward the viewer around the horizontal axis.
    updateTransform(-180);
    const finish=()=>{
@@ -196,7 +219,7 @@
      }
      frame.style.transition='none';updateTransform();render();void frame.offsetWidth;frame.style.transition='';
      elapsed=0;acc=0;still=0;phaseA=rnd()*6.28;phaseB=rnd()*6.28;vacated.fill(0);movedAt.fill(0);last=performance.now();turning=false;active=true;status.textContent='Settling';
-     raf=requestAnimationFrame(loop);applyOrientation();
+     wasBackground=document.hidden;schedule();applyOrientation();
    };
    setTimeout(finish,window.matchMedia('(prefers-reduced-motion: reduce)').matches?30:1270);
  }
