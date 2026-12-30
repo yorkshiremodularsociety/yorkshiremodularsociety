@@ -8,7 +8,7 @@
  let theme,material=0,ambient=.14,fogDensity=.047,clock=0,last=0,dirty=true,lastDraw=0;const keys=new Set(),lights=[];
  const staticIllum=new Float32Array(M*M),dust=[],rand=(a,b)=>a+(b-a)*Math.random();
  let wallDepth,waterMask,flicker=null,nextFlicker=0,flickerGain=1;
- let rare=0,flooded=false,blackout=false,loopRoom=false,decay=0,shadow=null,nextShadow=0,acousticSource=null,spatial=0,pan=0,muffled=0,lastAcoustic=0;
+ let rare=0,flooded=false,blackout=false,loopRoom=false,exitStyle=0,decay=0,shadow=null,nextShadow=0,acousticSource=null,spatial=0,pan=0,muffled=0,lastAcoustic=0;
  const pathGlow=new Uint8Array(M*M),portalGlow=[185,255,228],waterCells=new Uint8Array(M*M);
  const themes=[
   {wall:[79,91,101],floor:[47,60,65],ceil:[42,51,57],fog:[18,36,42],glow:[107,231,213],accent:[186,133,99]},
@@ -129,6 +129,10 @@
   loopRoom=rare===3||(!rare&&n>=4&&n%11===4);
   blackout=rare===2||(!rare&&n>=5&&(material===6||hash(n,141)<.09));
   flooded=!blackout&&n>=2&&(material===2||rare===1||hash(n,414)<.12);
+  // The six architectural exit studies rotate across the descent.
+  const order=[1,4,2,3,5,0];exitStyle=(order[n%6]+Math.floor(n/6))%6;
+  if(n>=6&&rare)exitStyle=rare===1?3:rare===2?4:5;
+  if(blackout&&(exitStyle===0||exitStyle===3))exitStyle=4;
   decay=Math.min(.95,n*.085);
   const palette=rare===1?{wall:[75,86,119],floor:[39,52,82],ceil:[51,47,83],fog:[17,24,48],glow:[177,195,255],accent:[214,141,233]}:rare===2?{wall:[46,52,61],floor:[29,38,43],ceil:[23,28,35],fog:[8,12,18],glow:[108,158,186],accent:[134,177,159]}:n===0?themes[0]:deeperThemes[material-1];
   ambient=Math.max(.055,.14-n*.012);
@@ -359,6 +363,10 @@
    const tone=.92+.16*hash(mx,my),base=theme.wall;
    const shadowAge=shadow?clamp((clock-shadow.start)/(shadow.end-shadow.start),0,1):0,shadowX=shadow?shadow.x+shadow.dx*(shadowAge-.5)*1.7:0,shadowY=shadow?shadow.y+shadow.dy*(shadowAge-.5)*1.7:0;
    const cast=shadow&&d>6?Math.max(0,1-Math.hypot(wx-shadowX,wy-shadowY)*1.65)*Math.sin(shadowAge*Math.PI)*.7:0;
+     const width=wx,a=1-f*.73,s=exitStyle;
+     const lo=s===5?31.56:s===3?30.22:s===1?30.72:s===2?30.68:s===4?30.65:30.60,
+       hi=65-lo,doorTop=Math.min(ceiling-(s===1||s===5?.30:.14),s===5?3.21:s===3?2.91:s===1?2.62:s===2?2.68:s===4?2.65:2.66);
+     const lamp=g=>pack(portalGlow[0]*g*a,portalGlow[1]*g*a,portalGlow[2]*g*a);
    for(let y=y0;y<=y1;y++){
     const z=(bottom-y)*d/projection,v=z-Math.floor(z),ty=((1-v)*64)&MASK;
     if(flooded)waterMask[y*W+x]=0;
@@ -391,15 +399,35 @@
      val*=.77;
     }
     if(kind===4){
-     // Consistent pale-green recessed exit frame, distinct from every other light.
-     const width=mx+((side===1&&rayY<0)?1-u:u),doorTop=Math.min(ceiling-.14,2.75),inside=width>30.55&&width<34.45&&z>=0&&z<doorTop;
-     if(inside){
-      const edge=Math.min(width-30.55,34.45-width,z,doorTop-z);
-      const glow=edge<.135?1:edge<.24?.40:.065+.075*(1-Math.abs(width-32.5)/2)+.025*Math.sin(clock*.32+z*2);
-      const a=1-f*.73;
-      pix[y*W+x]=pack(portalGlow[0]*glow*a,portalGlow[1]*glow*a,portalGlow[2]*glow*a);continue;
+     // The black void and floor-level route are invariant; the entrance itself changes.
+     if(width>lo&&width<hi&&z>=0&&z<doorTop){
+      const e=Math.min(width-lo,hi-width,doorTop-z);
+      if(s===3){
+       if(e<.16){pix[y*W+x]=shade(base,f,light,val*.53,0);continue}
+       if(e<.34){pix[y*W+x]=shade(base,f,light,val*.23,0);continue}
+       if(e<.49){pix[y*W+x]=shade(base,f,light,val*.075,0);continue}
+      }
+      if(s===4){
+       if(z<.055){pix[y*W+x]=lamp(.94);continue}
+       if(z<.22&&e<.14){pix[y*W+x]=lamp(.13*(1-z/.24));continue}
+      }
+      const v=(s===0&&e<.13)?(e<.065?12:5):(s===1||s===5)&&e<.085?6:0;
+      pix[y*W+x]=pack(v*.72,v*.88,v);continue;
      }
-     val*=.32;emit=0;
+     if(s===1){
+      if(width>lo+.25&&width<hi-.25&&z>doorTop+.09&&z<doorTop+.17){pix[y*W+x]=lamp(.94);continue}
+      if(width>lo-.1&&width<hi+.1&&z>=doorTop&&z<doorTop+.26)val*=.68;
+     }
+     if(s===2){
+      const locator=Math.min(Math.abs(width-(lo-.23)),Math.abs(width-(hi+.23))),upper=Math.min(1.72,ceiling-.18);
+      if(locator<.040&&z>.26&&z<upper){pix[y*W+x]=lamp(.78);continue}
+      if(locator<.085&&z>.21&&z<upper+.05)val*=.57;
+     }
+     if(s===5){
+      if(Math.abs(width-32.5)<.18&&z>doorTop+.10&&z<doorTop+.19){pix[y*W+x]=lamp(.84);continue}
+      if(width>lo-.16&&width<hi+.16&&z<doorTop+.07)val*=.75;
+     }
+     val*=.82;emit=0;
     }
     if(cast){val*=1-cast*Math.max(0,1-Math.abs(z-1.3)/1.3);emit*=1-cast*.8}
     pix[y*W+x]=shade(base,f,light,val,emit,alt);
