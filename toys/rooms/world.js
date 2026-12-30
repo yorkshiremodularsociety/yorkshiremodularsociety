@@ -7,7 +7,9 @@
  let px=32.5,py=56.5,angle=-Math.PI/2,pitch=0,walk=0,vx=0,vy=0,changing=false;
  let theme,material=0,ambient=.14,fogDensity=.047,clock=0,last=0,dirty=true,lastDraw=0;const keys=new Set(),lights=[];
  const staticIllum=new Float32Array(M*M),dust=[],rand=(a,b)=>a+(b-a)*Math.random();
- let wallDepth,flicker=null,nextFlicker=0,flickerGain=1;
+ let wallDepth,waterMask,flicker=null,nextFlicker=0,flickerGain=1;
+ let rare=0,flooded=false,blackout=false,loopRoom=false,decay=0,shadow=null,nextShadow=0,acousticSource=null,spatial=0,pan=0,muffled=0,lastAcoustic=0;
+ const pathGlow=new Uint8Array(M*M),portalGlow=[185,255,228],waterCells=new Uint8Array(M*M);
  const themes=[
   {wall:[79,91,101],floor:[47,60,65],ceil:[42,51,57],fog:[18,36,42],glow:[107,231,213],accent:[186,133,99]},
   {wall:[95,79,99],floor:[59,48,65],ceil:[48,38,55],fog:[36,23,44],glow:[205,146,245],accent:[112,173,187]},
@@ -77,16 +79,66 @@
    else if(h<.11)grid[y*M+x]=5;
   }
  }
+ // Special districts have their own floor plans, instead of merely changing colour.
+ function unusualLayout(){
+  grid.fill(1);lights.length=0;
+  if(loopRoom){
+   rect(29,46,35,59);rect(19,12,45,48);rect(29,4,35,13);
+   rect(5,14,11,49);rect(12,30,20,34);
+   for(let y=16;y<=44;y+=7){for(const x of [22,42]){rect(x,y,x+1,y+1,3);grid[y*M+x]=2;light(x+.5,y+.5,.65)}}
+   for(let y=16;y<=46;y+=5){grid[y*M+4]=2;light(5.6,y+.5,.52)}
+   for(let y=15;y<=55;y+=8)light(32.5,y+.5,.85);
+  }else{
+   rect(29,47,35,59);rect(6,11,57,49);rect(29,4,35,13);
+   // Oppressively large galleries with a slender central aisle.
+   for(let y=15;y<=45;y+=10)for(const x of [12,23,40,51]){
+    rect(x,y,x+1,y+1,3);grid[y*M+x]=2;light(x+.5,y+.5,rare===2?.34:.77);
+   }
+   for(let y=14;y<=54;y+=10)light(32.5,y+.5,rare===2?.37:1.12);
+  }
+ }
+ function finishDistrict(n){
+  // Windows are recessed into existing solid walls; they never change collision.
+  for(let y=5;y<59;y++)for(let x=3;x<61;x++){
+   if(at(x,y)!==1||!(at(x-1,y)===0||at(x+1,y)===0||at(x,y-1)===0||at(x,y+1)===0))continue;
+   if(n>0&&hash(x+n*37,y+n*71)<(rare?.15:.045+Math.min(n*.003,.035)))grid[y*M+x]=6;
+  }
+  waterCells.fill(0);
+  if(flooded)for(let y=12;y<=49;y++)for(let x=3;x<61;x++)if(at(x,y)===0)waterCells[y*M+x]=1;
+  // Distance field from the threshold makes the exit distinct, even in blackout rooms.
+  pathGlow.fill(0);const dist=new Int16Array(M*M);dist.fill(-1);
+  const queue=[4*M+32];dist[queue[0]]=0;
+  for(let j=0;j<queue.length;j++){const k=queue[j],x=k%M,y=(k/M)|0;
+   for(const [a,b] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){const i=b*M+a;if(at(a,b)===0&&dist[i]===-1){dist[i]=dist[k]+1;queue.push(i)}}
+  }
+  // A single subtle trail through pitch-black rooms, plus a welcome pool at every exit.
+  let k=56*M+32,steps=0;
+  while(dist[k]>0&&steps++<M*M){if((blackout||dist[k]<15)&&dist[k]%(blackout?3:4)===0){pathGlow[k]=1;if(blackout)light(k%M+.5,Math.floor(k/M)+.5,.15)}
+   const nxt=[k-1,k+1,k-M,k+M].find(i=>dist[i]===dist[k]-1);if(nxt===undefined)break;k=nxt;
+  }
+  for(let x=30;x<=34;x++)for(let y=4;y<=6;y++)if(at(x,y)===0)pathGlow[y*M+x]=2;
+  const sources=[];
+  for(let y=14;y<51;y++)for(let x=6;x<58;x++)if(at(x,y)===6&&hash(x+n*19,y+n*7)<.35)sources.push({x:x+.5,y:y+.5});
+  acousticSource=blackout?{x:32.5,y:4.6}:sources.length?sources[Math.floor(hash(n,722)*sources.length)]:{x:32.5,y:4.6};
+  spatial=pan=muffled=0;lastAcoustic=-1;
+ }
  function build(n){
   seed=(83221+Math.imul(n+1,93871))|0;grid.fill(1);lights.length=0;
   material=n===0?0:1+((n-1)%7);
-  const palette=n===0?themes[0]:deeperThemes[material-1];
+  rare=n>=5&&(n%17===10||hash(n*73,991)<.045)?1+Math.floor(hash(n*37,712)*3):0;
+  loopRoom=rare===3||(!rare&&n>=4&&n%11===4);
+  blackout=rare===2||(!rare&&n>=5&&(material===6||hash(n,141)<.09));
+  flooded=!blackout&&n>=2&&(material===2||rare===1||hash(n,414)<.12);
+  decay=Math.min(.95,n*.085);
+  const palette=rare===1?{wall:[75,86,119],floor:[39,52,82],ceil:[51,47,83],fog:[17,24,48],glow:[177,195,255],accent:[214,141,233]}:rare===2?{wall:[46,52,61],floor:[29,38,43],ceil:[23,28,35],fog:[8,12,18],glow:[108,158,186],accent:[134,177,159]}:n===0?themes[0]:deeperThemes[material-1];
   ambient=Math.max(.055,.14-n*.012);
   const haze=Math.max(.13,.26-n*.018);
   theme={...palette,fog:palette.fog.map(c=>c*haze)};
   ceiling=n===0?3.6:n===1?2.6:n===2?4.3:n>=7?[1.8,8.8,2.65,7.3,2.1][n%5]:[2.2,7.2,3.1,5.8,2.5][n%5];
   fogDensity=n===0?.047:Math.min(.092,.043+n*.003);
-  if(n>=3)deeper(n);else{
+  if(blackout){ambient=.018;theme.fog=palette.fog.map(c=>c*.045);fogDensity=Math.max(.075,fogDensity)}
+  if(rare===1)ceiling=13.8;else if(rare===2)ceiling=9.4;else if(loopRoom)ceiling=2.8;
+  if(rare||loopRoom)unusualLayout();else if(n>=3)deeper(n);else{
   // The entrance and central axis provide orientation; each chamber branches
   // into different silent side rooms and uses its own colonnade arrangement.
   rect(29,42,35,59);rect(13,11,51,43);rect(29,4,35,13);
@@ -118,7 +170,9 @@
   }
   }
   for(let x=30;x<=34;x++)grid[3*M+x]=4;
-  portalX=32.5;portalY=4.3;light(32.5,4.6,2.6);light(32.5,9,1.0);
+  portalX=32.5;portalY=4.3;
+  if(blackout)for(const l of lights)l.strength*=.12;
+  light(32.5,4.6,2.6);light(32.5,8,1.2);finishDistrict(n);
   // Baked diffuse light field. Smooth interpolation avoids visible tile boundaries.
   for(let y=0;y<M;y++)for(let x=0;x<M;x++){let sum=0;for(const l of lights){const dx=x+.5-l.x,dy=y+.5-l.y;sum+=l.strength*Math.exp(-(dx*dx+dy*dy)/15)}illum[y*M+x]=Math.min(1.65,sum)}
   staticIllum.set(illum);
@@ -131,6 +185,7 @@
  // Local light failure: an occasional slow irregular dropout, not a strobe.
  function resetAtmosphere(){
   flicker=null;flickerGain=1;nextFlicker=clock+rand(9,19);dust.length=0;
+  shadow=null;nextShadow=clock+rand(22,65);
   if(!reduced)for(let i=0;i<(touch?92:135);i++)dust.push(spawnDust(true));
  }
  function spawnDust(initial=false){
@@ -145,6 +200,7 @@
  const smooth=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t)};
  function updateAtmosphere(dt){
   if(reduced)return;
+  updateShadow();
   for(let i=0;i<dust.length;i++){
    const p=dust[i];p.age+=dt;
    p.x+=(p.vx+Math.cos(clock*.38+p.phase)*.026)*dt;p.y+=(p.vy+Math.sin(clock*.29+p.phase)*.026)*dt;p.z+=p.vz*dt;
@@ -182,6 +238,17 @@
    if(t>f.hold+2.15){flicker=null;flickerGain=1;illum.set(staticIllum);nextFlicker=clock+rand(sector>2?12:20,sector>2?29:42);dirty=true}
   }
  }
+ // Once in a while an ambiguous patch of moving darkness crosses a remote wall.
+ function updateShadow(){
+  if(shadow){if(clock>shadow.end||Math.hypot(shadow.x-px,shadow.y-py)<6)shadow=null;return}
+  if(sector<1||blackout||clock<nextShadow)return;
+  nextShadow=clock+rand(9,18);
+  const a=angle+(Math.random()<.5?-1:1)*rand(.23,.52),dx=Math.cos(a),dy=Math.sin(a);
+  for(let d=.5;d<19;d+=.23){
+   const x=px+dx*d,y=py+dy*d,k=at(Math.floor(x),Math.floor(y));
+   if(k){if(d>7&&d<18&&(k===1||k===3||k===5)){shadow={x,y,dx:-dy,dy:dx,start:clock,end:clock+rand(2.1,3.1)};nextShadow=clock+rand(45,110)}break}
+  }
+ }
  function drawDust(dx,dy,sideX,sideY,eye,horizon){
   for(const p of dust){
    const ax=p.x-px,ay=p.y-py,d=ax*dx+ay*dy;
@@ -195,7 +262,7 @@
    pix[i]=pack(lerp(v&255,g[0],opacity),lerp((v>>>8)&255,g[1],opacity),lerp((v>>>16)&255,g[2],opacity));
   }
  }
- const SIZE=64,MASK=63,tex=new Uint8Array(SIZE*SIZE),tile=new Uint8Array(SIZE*SIZE),ceilTex=new Uint8Array(SIZE*SIZE);
+ const SIZE=64,MASK=63,tex=new Uint8Array(SIZE*SIZE),tile=new Uint8Array(SIZE*SIZE),ceilTex=new Uint8Array(SIZE*SIZE),damageTex=new Uint8Array(SIZE*SIZE);
  for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){let n=hash(x,y)*.45+hash(x>>2,y>>2)*.30+hash(x>>4,y>>4)*.25;const seam=x===0||y===0,stain=Math.sin(x*.14+y*.025)*6+Math.sin(y*.1)*3;tex[y*SIZE+x]=clamp(101+85*n+stain-(seam?35:0),0,255);tile[y*SIZE+x]=clamp(106+76*n-(x<2||y<2?48:0)+(x===2||y===2?15:0),0,255)}
  // Each depth has genuinely different pixel material maps. The original
  // concrete is retained at the entrance; further rooms use original patterns.
@@ -228,15 +295,21 @@
     wall=158+noise-38*Math.max(0,Math.cos(x*.29+Math.sin(y*.21)*3));
     fl=(check?185:67)+noise*.4;ce=(check?155:110)+noise*.45;
    }
+   const damp=Math.sin(x*.11+Math.sin(y*.075)*1.8)+Math.sin(y*.075-x*.045)*.8+(coarse-.5)*.9;
+   const peel=damp>.79&&damp<1.04?1:0,rot=clamp((damp-.58)*.7,0,1);
+   damageTex[i]=clamp(rot*255,0,255);
+   wall+=decay*(peel*24-rot*65+((h>.95&&rot>.45)?-22:0));
+   fl-=decay*rot*20;ce-=decay*rot*31;
    tex[i]=clamp(wall,0,255);tile[i]=clamp(fl,0,255);ceilTex[i]=clamp(ce,0,255);
   }
  }
- function resize(){const a=innerWidth/Math.max(1,innerHeight);W=Math.max(180,Math.min(touch?360:520,Math.round((touch?260:300)*a)));H=Math.round(W/a);if(H>520){H=520;W=Math.round(H*a)}C.width=W;C.height=H;image=ctx.createImageData(W,H);pix=new Uint32Array(image.data.buffer);wallDepth=new Float32Array(W);projection=Math.max(W,H*.75)/(2*Math.tan(.59));aspect=W/H;dirty=true}
+ function resize(){const a=innerWidth/Math.max(1,innerHeight);W=Math.max(180,Math.min(touch?360:520,Math.round((touch?260:300)*a)));H=Math.round(W/a);if(H>520){H=520;W=Math.round(H*a)}C.width=W;C.height=H;image=ctx.createImageData(W,H);pix=new Uint32Array(image.data.buffer);wallDepth=new Float32Array(W);waterMask=new Uint8Array(W*H);projection=Math.max(W,H*.75)/(2*Math.tan(.59));aspect=W/H;dirty=true}
  addEventListener('resize',resize,{passive:true});resize();build(0);
  function pack(r,g,b){return (255<<24)|(clamp(b,0,255)|0)<<16|(clamp(g,0,255)|0)<<8|(clamp(r,0,255)|0)}
  function shade(base,f,l,brightness,em=0,alt=false){const fog=theme.fog,glow=alt?theme.accent:theme.glow;const k=brightness*(ambient+l*(.52+.35*l));const a=1-f;return pack((base[0]*k+glow[0]*(l*.055+em))*a+fog[0]*f,(base[1]*k+glow[1]*(l*.055+em))*a+fog[1]*f,(base[2]*k+glow[2]*(l*.055+em))*a+fog[2]*f)}
  function draw(){
   const dx=Math.cos(angle),dy=Math.sin(angle),sideX=-dy,sideY=dx,eye=1.04+(reduced?0:Math.sin(walk*8)*.018*Math.min(1,Math.hypot(vx,vy))),horizon=H*.5+pitch*H*.27;
+  if(flooded)waterMask.fill(0);
   const span=W/(2*projection),leftX=dx-sideX*span,leftY=dy-sideY*span,stepX=sideX/projection,stepY=sideY/projection;
   // Perspective-correct floor and ceiling, including concrete joints and
   // the diffuse glow from architectural lighting recessed into the ceiling.
@@ -247,7 +320,7 @@
    const ix=d*stepX,iy=d*stepY;
    for(let x=0;x<W;x++,wx+=ix,wy+=iy){
     if(d>42){pix[y*W+x]=pack(...theme.fog);continue}
-    const a=wx|0,b=wy|0,fx=wx-a,fy=wy-b,light=lightAt(wx,wy);
+    const a=wx|0,b=wy|0,fx=wx-a,fy=wy-b,light=lightAt(wx,wy),cell=b*M+a;
     let val=(floor?tile:ceilTex)[((fy*64)&MASK)*64+((fx*64)&MASK)]/139,emit=0;
     if(!floor){
      // Long, broken, recessed light slots. No signage, sprites or game assets.
@@ -255,7 +328,7 @@
        material===1||material===7?(a%4===0&&b%5===0&&fx>.18&&fx<.82&&fy>.15&&fy<.85):
        material===2||material===5?(a%5===0&&b%3===0&&fx>.40&&fx<.60&&fy>.12&&fy<.88):
        (a%4===0&&b%6===0&&fx>.28&&fx<.72&&fy>.22&&fy<.78);
-     if(slot&&at(a,b)===0){emit=material===6?.34:.60;val=1.1;if(flicker&&(flicker.ceilingSlot?a===flicker.x&&b===flicker.y:Math.abs(a-flicker.x)+Math.abs(b-flicker.y)<=1))emit*=flickerGain}
+     if(slot&&at(a,b)===0){emit=(material===6?.34:.60)*(blackout?.09:1);val=1.1;if(flicker&&(flicker.ceilingSlot?a===flicker.x&&b===flicker.y:Math.abs(a-flicker.x)+Math.abs(b-flicker.y)<=1))emit*=flickerGain}
      else if(material===0&&(fx<.035||fy<.035))val*=.68;
     } else {
      // Damp concrete catches a thin ghost of the overhead strip.
@@ -263,6 +336,10 @@
      if(stripe&&material===0)emit=.065*light;
      if(material===2||material===5||material===6)emit+=.10*light*Math.max(0,1-Math.abs(fx-.5)*5);
      val*=.82+.14*hash(a,b);
+     if(flooded&&a>=0&&a<M&&b>=0&&b<M&&waterCells[cell]){waterMask[y*W+x]=1;val*=.43;emit*=.4}
+     const marker=a>=0&&a<M&&b>=0&&b<M?pathGlow[cell]:0;
+     if(marker===1&&Math.abs(fx-.5)<(blackout?.16:.09)&&Math.abs(fy-.5)<(blackout?.31:.23)){pix[y*W+x]=pack((blackout?80:42)*(1-f),(blackout?180:100)*(1-f),(blackout?148:83)*(1-f));continue}
+     if(marker===2&&fy>.71&&fy<.80){pix[y*W+x]=pack(104*(1-f),214*(1-f),174*(1-f));continue}
     }
     pix[y*W+x]=shade(base,f,light,val,emit);
    }
@@ -280,9 +357,13 @@
    const top=horizon-(ceiling-eye)*projection/d,bottom=horizon+eye*projection/d,cs=side?.89:1;
    const y0=Math.max(0,Math.ceil(top)),y1=Math.min(H-1,Math.floor(bottom)),tx=(u*64)&MASK;
    const tone=.92+.16*hash(mx,my),base=theme.wall;
+   const shadowAge=shadow?clamp((clock-shadow.start)/(shadow.end-shadow.start),0,1):0,shadowX=shadow?shadow.x+shadow.dx*(shadowAge-.5)*1.7:0,shadowY=shadow?shadow.y+shadow.dy*(shadowAge-.5)*1.7:0;
+   const cast=shadow&&d>6?Math.max(0,1-Math.hypot(wx-shadowX,wy-shadowY)*1.65)*Math.sin(shadowAge*Math.PI)*.7:0;
    for(let y=y0;y<=y1;y++){
     const z=(bottom-y)*d/projection,v=z-Math.floor(z),ty=((1-v)*64)&MASK;
+    if(flooded)waterMask[y*W+x]=0;
     let val=tex[ty*64+tx]/145*cs*tone,emit=0,alt=false;
+    if(sector&&kind!==4&&kind!==6&&z<1.9){const rot=damageTex[ty*64+tx]/255;val*=1-decay*rot*.26*(1-z/2)}
     if(kind===3){val*=.57;if(u<.05||u>.95)val*=.65;if(z%1<.055)val*=.76}
     if(kind===1){if(material===0){if(z%1<.025)val*=.59;if(u<.018||u>.978)val*=.75}else if(material===1||material===3){if(z<.16)val*=.47;if(z>.16&&z<.19)val*=.68}if(material===6&&z>.18&&z<ceiling-.15)emit=.045;}
     if(kind===5){val*=.70;if((u*5)%1<.12)val*=.54;if(z%1<.03)val*=.73;}
@@ -292,14 +373,45 @@
      if(strip){emit=.94;val=.7;alt=mx===28||mx===3}
      else if(Math.abs(u-.5)<.16&&z>.15&&z<ceiling-.18){emit=.11;val*=.62}
      if(flicker&&!flicker.ceilingSlot&&mx===flicker.x&&my===flicker.y)emit*=flickerGain;
+     if(blackout)emit*=.12;
+    }
+    if(kind===6){
+     // False windows: a framed miniature perspective corridor or a black void.
+     const height=Math.min(ceiling-.15,2.55),v=(z-.52)/Math.max(.2,height-.52);
+     if(u>.08&&u<.92&&v>0&&v<1){
+      const edge=Math.min(u-.08,.92-u,v*.7,(1-v)*.7),h=hash(mx+sector*17,my);
+      if(edge<.025){pix[y*W+x]=shade(base,f,light,.35,.10);continue}
+      if(edge<.055){pix[y*W+x]=shade(base,f,light,.18,0);continue}
+      const qx=(u-.5)*2,qy=(v-.52)*1.4,depth=Math.max(Math.abs(qx),Math.abs(qy)),vanish=h<.44;
+      const rib=depth>.11&&Math.abs((depth*8.5)%1-.5)<.085,opening=Math.abs(qx)<.09&&Math.abs(qy)<.12;
+      const a=(1-f)*(blackout?.35:1);
+      const level=vanish?(opening?12:1.4):(opening?25:rib?24:7+depth*12);
+      pix[y*W+x]=pack(level*a*.70,level*a*.95,level*a*1.12);continue;
+     }
+     val*=.77;
     }
     if(kind===4){
-     const central=mx>=31&&mx<=33,inner=central&&z>.07&&z<ceiling-.10,frame=z<.12||z>ceiling-.16||!central;
-     val*=frame?.4:.13;alt=false;
-     if(inner){emit=.25+.07*Math.sin((u+mx)*5+z*2.1+clock*.22);if(u<.035||u>.965)emit*=.40}
-     else if((mx===30&&u>.85)||(mx===34&&u<.15)||z>ceiling-.16)emit=.9;
+     // Consistent pale-green recessed exit frame, distinct from every other light.
+     const width=mx+((side===1&&rayY<0)?1-u:u),doorTop=Math.min(ceiling-.14,2.75),inside=width>30.55&&width<34.45&&z>=0&&z<doorTop;
+     if(inside){
+      const edge=Math.min(width-30.55,34.45-width,z,doorTop-z);
+      const glow=edge<.135?1:edge<.24?.40:.065+.075*(1-Math.abs(width-32.5)/2)+.025*Math.sin(clock*.32+z*2);
+      const a=1-f*.73;
+      pix[y*W+x]=pack(portalGlow[0]*glow*a,portalGlow[1]*glow*a,portalGlow[2]*glow*a);continue;
+     }
+     val*=.32;emit=0;
     }
+    if(cast){val*=1-cast*Math.max(0,1-Math.abs(z-1.3)/1.3);emit*=1-cast*.8}
     pix[y*W+x]=shade(base,f,light,val,emit,alt);
+   }
+  }
+  // Reflect the existing geometry rather than adding decorative water sprites.
+  if(flooded)for(let y=Math.max(0,Math.ceil(horizon+1));y<H;y++){
+   const ry=Math.round(horizon-(y-horizon)*.96);if(ry<0||ry>=H)continue;
+   const ripple=reduced?0:Math.round(Math.sin(y*.23+clock*.9)*.75+Math.sin(y*.072-clock*.4)*.65);
+   for(let x=0;x<W;x++){const i=y*W+x;if(!waterMask[i])continue;
+    const j=ry*W+clamp(x+ripple,0,W-1),a=pix[i],b=pix[j],mix=.48;
+    pix[i]=pack(lerp(a&255,b&255,mix)*.87,lerp(a>>>8&255,b>>>8&255,mix)*.94,lerp(a>>>16&255,b>>>16&255,mix));
    }
   }
   if(!reduced)drawDust(dx,dy,sideX,sideY,eye,horizon);
@@ -316,14 +428,23 @@
   const mag=Math.max(1,Math.hypot(fw,str)),speed=keys.has('shift')?2.65:1.9;
   const targetX=(Math.cos(angle)*fw-Math.sin(angle)*str)*speed/mag,targetY=(Math.sin(angle)*fw+Math.cos(angle)*str)*speed/mag;
   const k=1-Math.exp(-dt*12);vx=lerp(vx,targetX,k);vy=lerp(vy,targetY,k);
-  if(!changing){if(free(px+vx*dt,py))px+=vx*dt;if(free(px,py+vy*dt))py+=vy*dt}
+  if(!changing){const oldY=py;if(free(px+vx*dt,py))px+=vx*dt;if(free(px,py+vy*dt))py+=vy*dt;
+   // A side passage folds into itself. Its lateral door always returns to the main hall.
+   if(loopRoom&&px>5.3&&px<11.7){if(oldY>=21&&py<21)py+=20;else if(oldY<=41&&py>41)py-=20;}
+  }
   walk+=Math.hypot(vx,vy)*dt;clock+=dt;updateAtmosphere(dt);if(Math.hypot(vx,vy)>.008)dirty=true;
   if(!changing&&Math.hypot(px-portalX,py-portalY)<1.2){changing=true;fade.classList.add('on');setTimeout(()=>{sector++;build(sector);window.roomSound?.(sector,.3,0,0);fade.classList.remove('on');changing=false;status.textContent='Entered a new chamber'},690)}
   const openness=(py<43&&py>12&&px>14&&px<51)?1:.3;
   // Acoustics belong to the actual spaces, not just the portal number.
   // Entry, hall, west/east annexes, gateway and rear galleries have their own character.
   const area=sector<3?(py>43?(px<29||px>36?5:0):py<12?4:px<14.5?2:px>50.5?3:1):Math.max(0,Math.min(5,Math.floor((59-py)/10)));
-  window.roomSound?.(sector,openness,Math.min(1,Math.hypot(vx,vy)/2.1),area);
+  if(acousticSource&&clock-lastAcoustic>.14){
+   lastAcoustic=clock;const ax=acousticSource.x-px,ay=acousticSource.y-py,d=Math.max(.4,Math.hypot(ax,ay));
+   pan=clamp((-Math.sin(angle)*ax+Math.cos(angle)*ay)/d,-1,1);
+   let walls=0;for(let k=.6;k<d-.7;k+=.65){if(at(Math.floor(px+ax*k/d),Math.floor(py+ay*k/d))!==0)walls++}
+   muffled=clamp(walls/5,0,1);spatial=sector?clamp(1-d/30,blackout?.28:0,1)*(blackout?.75:1):0;
+  }
+  window.roomSound?.(sector,rare?1:openness,Math.min(1,Math.hypot(vx,vy)/2.1),area,spatial,pan,muffled,blackout,flooded,rare);
  }
  function loop(now){requestAnimationFrame(loop);if(document.hidden){last=now;return}const dt=Math.min(.065,last?(now-last)/1000:0);last=now;advance(dt);if((dirty&&now-lastDraw>=(touch?24:14))||now-lastDraw>100){draw();dirty=false;lastDraw=now}}
  requestAnimationFrame(loop);
