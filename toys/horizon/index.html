@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050a12">
+<meta name="description" content="Horizon — an interactive audiovisual installation by Yorkshire Modular Society.">
+<link rel="canonical" href="https://yorkshiremodularsociety.com/toys/horizon/">
+<title>Horizon — Yorkshire Modular Society</title>
+<style>
+:root{color-scheme:dark;--ink:#b7c9db;--sub:#617b91;--line:#1c2b3c;--glow:#215d93;--bg:#05090f}
+*{box-sizing:border-box} html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--bg)}
+body{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);font-size:11px;letter-spacing:.12em;user-select:none;-webkit-user-select:none}
+.shell{height:100vh;height:100dvh;padding:max(17px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(15px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:15px;max-width:1800px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;min-height:37px;padding:0 3px}
+.identity{display:grid;gap:7px;text-transform:uppercase}
+.identity span{font-size:9px;color:var(--sub);letter-spacing:.19em}.identity strong{font-weight:400;letter-spacing:.24em;font-size:13px}
+a,button{color:inherit;text-decoration:none;background:transparent;border:0;cursor:pointer;font:inherit;padding:0;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:1px solid currentColor;outline-offset:4px}
+.touch{width:44px;height:44px;display:grid;place-items:center;opacity:.72;transition:opacity .2s}
+.touch:hover,.touch:focus-visible{opacity:1}.touch svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
+.stage{position:relative;min-height:0;display:flex;justify-content:center;align-items:center}
+.monitor{position:relative;width:min(100%,calc((100dvh - 150px)*1.85));height:100%;max-height:100%;display:flex;align-items:stretch;justify-content:stretch;padding:8px;border:1px solid #26323a;border-radius:23px;background:linear-gradient(145deg,#141a20,#090b0e 65%);box-shadow:0 0 70px color-mix(in srgb,var(--glow) 17%,transparent),0 20px 60px #0008,inset 0 0 0 2px #090e12;}
+.screen{position:relative;width:100%;overflow:hidden;border-radius:17px;background:#000;isolation:isolate;box-shadow:inset 0 0 20px #000;touch-action:none;cursor:grab}
+.screen:active{cursor:grabbing} canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.glass{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 36%,#02040a20 66%,#000a 100%),linear-gradient(125deg,#ffffff06,transparent 38%,#ffffff03 64%,transparent 90%);box-shadow:inset 0 0 22px #0009;z-index:3}
+.scan{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.24;background:repeating-linear-gradient(to bottom,transparent 0,transparent 2px,#000a 3px,#000a 4px);mix-blend-mode:multiply}
+.noise{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.08;background:repeating-linear-gradient(0deg,transparent 0px,transparent 7px,var(--glow) 8px,transparent 9px);transform:translateY(0)}
+.reticle{position:absolute;inset:0;pointer-events:none;z-index:4;color:var(--ink);opacity:.55;display:flex;align-items:flex-start;justify-content:space-between;padding:16px 19px;font-size:9px;letter-spacing:.14em;text-shadow:0 0 10px currentColor}
+.reticle .right{text-align:right}.reticle .small{font-size:8px;opacity:.68}
+.mark{position:absolute;top:50%;left:50%;height:12px;width:12px;transform:translate(-50%,-50%);opacity:.25;background:linear-gradient(currentColor,currentColor) center/8px 1px no-repeat,linear-gradient(currentColor,currentColor) center/1px 8px no-repeat;transition:opacity .4s}
+.screen:not(.drag) .mark{opacity:0}
+.bottom{min-height:46px;width:min(100%,calc((100dvh - 150px)*1.85));margin:auto;display:grid;grid-template-columns:44px minmax(80px,290px) 44px;align-items:center;justify-content:center;gap:17px}
+.signal{display:grid;gap:4px;align-items:center;justify-items:stretch;padding:0 5px}.signal label{font-size:8px;letter-spacing:.24em;color:var(--sub);display:flex;justify-content:space-between}
+input[type=range]{width:100%;appearance:none;-webkit-appearance:none;background:transparent;height:24px;margin:0;cursor:ew-resize;touch-action:pan-x}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:linear-gradient(to right,var(--line),var(--sub),var(--line))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;background:var(--ink);border-radius:50%;margin-top:-4.5px;box-shadow:0 0 12px var(--glow)}
+input[type=range]::-moz-range-track{height:1px;background:var(--line)}input[type=range]::-moz-range-thumb{width:9px;height:9px;background:var(--ink);border:0;border-radius:50%}
+#sound.playing{opacity:1;color:var(--ink);filter:drop-shadow(0 0 5px var(--glow))}
+#palette .swatch{width:13px;height:13px;border:1px solid var(--ink);border-radius:50%;background:var(--glow);box-shadow:0 0 7px var(--glow)}
+#status{transition:opacity .3s}
+@media(max-width:680px) and (orientation:portrait){.shell{padding-left:11px;padding-right:11px;gap:10px}.monitor{width:100%;padding:5px;border-radius:17px}.screen{border-radius:12px}.reticle{padding:13px 13px;font-size:8px}.bottom{width:100%;gap:14px}.identity span{font-size:8px}.identity strong{font-size:12px}}
+@media(max-height:440px) and (orientation:landscape){.shell{padding:5px max(12px,env(safe-area-inset-right)) 4px max(12px,env(safe-area-inset-left));gap:4px;grid-template-rows:25px minmax(0,1fr) 35px}.monitor{width:min(100%,calc((100dvh - 65px)*2.4));padding:4px;border-radius:12px}.screen{border-radius:8px}.bottom{min-height:32px}.touch{width:36px;height:35px}.identity{gap:2px}.identity span{font-size:7px}.identity strong{font-size:10px}.reticle{padding:8px 11px}.reticle .small{display:none}}
+@media(prefers-reduced-motion:reduce){.touch,.mark,#status{transition:none}.noise{display:none}}
+
+/* Phosphor, deflection and smoked curved glass; no fake plastic controls. */
+:root{--ink:#b5e9b4;--sub:#6c9d72;--line:#264b30;--glow:#3e9d51;--bg:#040906}
+.shell{gap:12px}.monitor{padding:13px;border:1px solid #303531;border-radius:39px;background:linear-gradient(145deg,#262b28 0%,#0b100d 35%,#080b09 75%,#1b201b 100%);box-shadow:0 0 90px color-mix(in srgb,var(--glow) 19%,transparent),0 24px 70px #000c,inset 0 0 0 3px #111511,inset 0 0 0 6px #1c211d}
+.screen{border-radius:8% / 12%;box-shadow:0 0 0 2px #090a08,inset 0 0 28px #000;outline:1px solid #343a34}
+canvas{filter:contrast(1.10) saturate(.85);image-rendering:auto}
+.scan{opacity:.69;background:repeating-linear-gradient(to bottom,#0000 0px,#0000 1px,#0008 2px,#000b 3px);mix-blend-mode:multiply}
+.glass{background:radial-gradient(ellipse at 50% 46%,transparent 30%,#0002 60%,#000a 95%,#000e 100%),linear-gradient(154deg,#ffffff0b,transparent 25%,transparent 75%,#ffffff04);box-shadow:inset 0 0 50px 12px #000e;z-index:5}
+.screen:before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:repeating-linear-gradient(90deg,#0000 0px,#0000 1px,#0004 2px,#0006 3px);opacity:.45;mix-blend-mode:multiply}
+.screen:after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,color-mix(in srgb,var(--glow) 13%,transparent),transparent 62%);mix-blend-mode:screen}
+.noise{opacity:.13;background:linear-gradient(transparent 43%,var(--glow) 48%,transparent 57%);mix-blend-mode:screen;animation:none}
+.reticle{inset:3%;opacity:.62;text-shadow:0 0 3px currentColor,0 0 12px currentColor;letter-spacing:.16em;font-size:10px}
+.bottom{grid-template-columns:44px 44px;gap:20px;justify-content:center}
+@media(max-width:680px) and (orientation:portrait){.monitor{padding:7px;border-radius:27px}.screen{border-radius:7% / 5%}.reticle{inset:2%;font-size:8px}.glass{box-shadow:inset 0 0 26px 6px #000c}}
+@media(max-height:440px) and (orientation:landscape){.monitor{padding:6px;border-radius:20px}.reticle{inset:2%}}
+@media(prefers-reduced-motion:reduce){.noise{animation:none}}
+
+/* A smoked-glass phosphor surface, not a plastic arcade cabinet. */
+.monitor{padding:8px;border:1px solid #202b21;border-radius:26px;background:linear-gradient(155deg,#202821,#080c08 25%,#0b100d 82%,#1b211d);box-shadow:0 0 65px color-mix(in srgb,var(--glow) 15%,transparent),0 20px 80px #000c,inset 0 0 0 2px #111611}
+.screen{border-radius:4% / 7%;outline:1px solid #1e2b21}
+canvas{filter:none;image-rendering:auto}
+.scan{opacity:.35;background:repeating-linear-gradient(to bottom,#0000 0px,#0000 1px,#0007 2px,#0009 3px)}
+.glass{background:radial-gradient(ellipse at 50% 47%,transparent 43%,#0002 72%,#0009 98%),linear-gradient(151deg,#ffffff08,transparent 26%,transparent 92%,#ffffff04);box-shadow:inset 0 0 22px 5px #000a}
+.screen:before{opacity:.22}.screen:after{opacity:.35}.reticle{inset:1%;opacity:.40;letter-spacing:.20em;font-size:9px}
+.reticle .small{opacity:.6}.noise{opacity:.065}
+@media(max-width:680px) and (orientation:portrait){.monitor{padding:5px;border-radius:20px}.screen{border-radius:4% / 3%}.reticle{inset:1%}}
+@media(max-height:440px) and (orientation:landscape){.monitor{padding:4px;border-radius:15px}}
+
+/* Curved tube and aged bezel. The actual phosphor raster is made by the CRT pass. */
+.monitor{padding:15px;border-radius:32px;background:linear-gradient(148deg,#1b1e1b,#060906 35%,#0b0f0a 85%,#20241f);border:1px solid #31372f;box-shadow:0 0 110px color-mix(in srgb,var(--glow) 18%,transparent),0 26px 70px #000e,inset 0 0 0 3px #111510,inset 0 0 0 6px #070a06}
+.screen{border-radius:8% / 12%;outline:1px solid #1a2119;background:#010201;box-shadow:0 0 0 3px #030503}
+.glass{background:radial-gradient(ellipse at 50% 48%,transparent 40%,#0001 62%,#0008 94%,#000d),linear-gradient(151deg,#ffffff09,transparent 29%,transparent 75%,#ffffff05);box-shadow:inset 0 0 35px 9px #000a}
+.screen.gpu-crt .scan{opacity:0}.screen.gpu-crt:before{opacity:0}.screen.gpu-crt:after{opacity:.18}.screen.gpu-crt .noise{opacity:.045}
+.reticle{inset:3%;color:var(--ink);text-shadow:0 0 3px currentColor,0 0 9px var(--glow);opacity:.54}
+@media(max-width:680px) and (orientation:portrait){.monitor{padding:7px;border-radius:22px}.screen{border-radius:7% / 5%}.reticle{inset:2%}}
+@media(max-height:440px) and (orientation:landscape){.monitor{padding:5px;border-radius:18px}}
+
+/* Match the shared Spaces navigation, outside the artwork itself. */
+.spaces-header{position:absolute;z-index:6;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:max(4px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 2px max(14px,env(safe-area-inset-left));gap:12px;min-height:48px;pointer-events:none;font-family:Arial,Helvetica,sans-serif}
+.spaces-header .name{font-size:12px;letter-spacing:.25em;text-transform:uppercase;color:#d5cbd9;font-weight:400;white-space:nowrap}
+.spaces-header .back{pointer-events:auto;display:grid;place-items:center;justify-items:start;min-height:44px;min-width:44px;padding:0 4px;color:#a69bad;text-decoration:none;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.spaces-header .back svg{width:16px;height:16px;stroke-width:1.2}
+.spaces-header .back:hover,.spaces-header .back:focus-visible{color:var(--ink)}
+.shell{grid-template-rows:minmax(0,1fr) auto;padding-top:max(59px,calc(env(safe-area-inset-top) + 48px))}
+#sound[aria-busy=true]{opacity:.40}
+@media(max-width:600px){.spaces-header{gap:8px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}.spaces-header .name{font-size:10px;letter-spacing:.12em}.spaces-header .back{font-size:10px;letter-spacing:.10em}}
+@media(orientation:landscape) and (max-height:500px){.spaces-header{min-height:32px;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left))}.spaces-header .name{font-size:10px}.spaces-header .back{min-height:32px}.shell{padding-top:35px;grid-template-rows:minmax(0,1fr) auto}}
+</style>
+</head>
+<body>
+<header class="spaces-header"><a class="back" href="/spaces/" aria-label="Back to Spaces" title="Back to Spaces"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8H3m4-4L3 8l4 4"/></svg></a><div class="name">Horizon</div></header>
+<main class="shell">
+<section class="stage">
+<div class="monitor">
+<div class="screen" id="screen" tabindex="0" aria-label="Horizon terrain scanner. Drag or use arrow keys to change the view.">
+<canvas id="view" role="img" aria-label="An evolving phosphor trace of a vast unlit landscape"></canvas>
+<div class="scan"></div><div class="glass"></div>
+
+</div>
+</div>
+</section>
+<footer class="bottom">
+<button class="touch" id="sound" aria-label="Start sound" aria-pressed="false" title="Sound"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10H4m13-1a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/></svg></button>
+
+<button class="touch" id="palette" title="Change phosphor" aria-label="Change phosphor colour"><span class="swatch"></span></button>
+</footer>
+</main>
+<audio id="audio" loop preload="none" playsinline></audio>
+
+<script>
+'use strict';
+(() => {
+const $=id=>document.getElementById(id),screen=$('screen');let canvas=$('view');
+// GPU CRT simulation: the scene is rendered at a moderate resolution then
+// projected onto curved glass with a beam spot, actual raster and phosphor mask.
+const scene=document.createElement('canvas'),ctx=scene.getContext('2d',{alpha:false});
+let gl=null,crt=null,display2d=null,crtStart=0;
+function initCRT(){
+ try{
+  gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,powerPreference:'low-power'});
+  if(!gl)throw Error('WebGL unavailable');
+  const vertex=`
+  attribute vec2 pos; varying vec2 uv;
+  void main(){uv=(pos+1.0)*0.5; gl_Position=vec4(pos,0.,1.);}
+  `;
+  const fragment=`
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+  #else
+  precision mediump float;
+  #endif
+  uniform sampler2D sceneTex;
+  uniform vec2 size;
+  uniform float timer;
+  uniform float still;
+  varying vec2 uv;
+  vec3 signalAt(vec2 p){ return texture2D(sceneTex,p).rgb; }
+  void main(){
+    vec2 p=uv*2.0-1.0;
+    float bend=.105;
+    vec2 q=p*(1.0+bend*vec2(p.y*p.y,p.x*p.x)+.034*dot(p,p));
+    vec2 sampleUV=q*.5+.5;
+    float edge=max(abs(q.x),abs(q.y));
+    if(edge>1.0){gl_FragColor=vec4(0.002,0.002,0.002,1.);return;}
+    // Slow horizontal deflection drift and a rare quiet tracking anomaly.
+    float l=sampleUV.y;
+    float roll=fract(timer*.034);
+    float sync=exp(-pow((l-roll)*73.0,2.0))*still;
+    float jitter=(sin(l*118.0+timer*1.7)*.0011+sync*.0048)*still;
+    sampleUV.x+=jitter;
+    vec2 px=1.0/size;
+    vec3 c=signalAt(sampleUV);
+    vec3 beam=(signalAt(sampleUV+vec2(px.x*1.7,0.))+signalAt(sampleUV-vec2(px.x*1.7,0.)))*.5;
+    vec3 halo=(signalAt(sampleUV+vec2(3.5*px.x,0.))+signalAt(sampleUV-vec2(3.5*px.x,0.))+signalAt(sampleUV+vec2(0.,2.6*px.y))+signalAt(sampleUV-vec2(0.,2.6*px.y)))*.25;
+    // Bright traces drive the electron beam to bloom; blacks remain black.
+    c=mix(c,beam,.28)+halo*.23;
+    float row=sampleUV.y*min(size.y*.67,470.);
+    float scan=0.72+0.28*pow(.5+.5*cos(row*6.2831853),1.5);
+    float grille=.905+.095*cos((gl_FragCoord.x+gl_FragCoord.y*.18)*2.0943951);
+    float age=1.-.28*dot(p,p)-.10*pow(edge,6.);
+    float noise=fract(sin(dot(mod(gl_FragCoord.xy+vec2(floor(timer*6.),0.),31.),vec2(12.9898,78.233)))*4375.85);
+    float uneven=.965+.035*sin(l*131.0+timer*.9)+.018*sin(l*49.0-timer*.42);
+    c=c*scan*grille*max(.2,age)*1.43*uneven;
+    c+=vec3(.009,.010,.009)*(noise-.45)*still;
+    c+=sync*.012*vec3(.55,.85,.60);
+    float glass=smoothstep(.965,1.,edge);
+    c=mix(c,vec3(.005,.006,.005),glass*.75);
+    gl_FragColor=vec4(max(c,vec3(0.)),1.);
+  }`;
+  function shader(type,src){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh;}
+  const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(program,'pos');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  crt={program,tex,size:gl.getUniformLocation(program,'size'),time:gl.getUniformLocation(program,'timer'),still:gl.getUniformLocation(program,'still')};
+  screen.classList.add('gpu-crt');
+ }catch(e){
+  // If a context was already allocated but shader compilation fails, keep a
+  // normal 2D canvas by replacing only the display surface, not the interaction.
+  if(gl){const fallback=document.createElement('canvas');fallback.id='view';fallback.setAttribute('role','img');fallback.setAttribute('aria-label','Phosphor terrain scanner');canvas.replaceWith(fallback);canvas=fallback;}
+  gl=null;crt=null;display2d=canvas.getContext('2d',{alpha:false});
+ }
+}
+function present(time){
+ if(crt&&gl){
+  gl.viewport(0,0,W,H);gl.useProgram(crt.program);gl.bindTexture(gl.TEXTURE_2D,crt.tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,scene);gl.uniform2f(crt.size,W,H);gl.uniform1f(crt.time,time%1000);gl.uniform1f(crt.still,reduce?0:1);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+ }else if(display2d){
+  // 2D fallback still visibly bends and rasterises the surface.
+  display2d.fillStyle='#020402';display2d.fillRect(0,0,W,H);
+  const stride=4;
+  for(let y=0;y<H;y+=stride){
+   const n=(y/H-.5)*2,shrink=1-.115*n*n,ww=W*shrink;
+   const jitter=reduce?0:Math.sin(y*.17+time*1.3)*.35;
+   display2d.drawImage(scene,0,y,W,Math.min(stride,H-y),(W-ww)/2+jitter,y,ww,Math.min(stride,H-y));
+  }
+  display2d.fillStyle='rgba(0,0,0,.22)';
+  for(let y=1;y<H;y+=3)display2d.fillRect(0,y,W,1);
+ }
+}
+
+const TAU=Math.PI*2,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),smooth=t=>t*t*(3-2*t),lerp=(a,b,t)=>a+(b-a)*t;
+const themes=[
+{bg:'#040906',ink:'#c4edba',sub:'#78a67d',line:'#264b30',glow:'#5ca96b',sky:[16,82,44],haze:[113,209,150],shadow:[2,9,4],ground:[116,211,123],phosphor:[156,255,172]},
+{bg:'#05090f',ink:'#b7d4e9',sub:'#6e8eab',line:'#21374b',glow:'#337fc8',sky:[19,64,134],haze:[113,174,243],shadow:[3,7,16],ground:[111,170,232],phosphor:[125,191,255]},
+{bg:'#100a04',ink:'#e7c28c',sub:'#a5875f',line:'#503420',glow:'#ba732d',sky:[100,55,15],haze:[230,164,89],shadow:[13,6,2],ground:[224,162,71],phosphor:[255,192,98]}
+];
+// Polar terrain tomography. Instead of a textured game landscape, the scene
+// is constructed from the luminous cross-sections of a continuous height field.
+let W=0,H=0,themeIndex=0,heading=4.83,targetHead=4.83,pitch=0,targetPitch=0,drag=null,frameAt=0,boot=performance.now(),dirty=true,playing=false,lastStatus=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touch=matchMedia('(pointer:coarse)').matches;
+const M=512,MASK=M-1,field=new Float32Array(M*M);
+const hash=(x,y)=>{let a=(Math.imul(x+927,374761393)+Math.imul(y+173,668265263))|0;a=Math.imul(a^(a>>>13),1274126177);return ((a^(a>>>16))>>>0)/4294967296};
+function noise(x,z,scale,seed){
+ const u=x/scale,v=z/scale,i=Math.floor(u),j=Math.floor(v),fx=smooth(u-i),fy=smooth(v-j);
+ return lerp(lerp(hash(i+seed,j),hash(i+1+seed,j),fx),lerp(hash(i+seed,j+1),hash(i+1+seed,j+1),fx),fy);
+}
+for(let z=0;z<M;z++)for(let x=0;x<M;x++){
+ const a=x*.85,b=z*.85;
+ const w=noise(a,b,95,5),n=noise(a,b,65,19),m=noise(a,b,37,61);
+ const p=a*.057+b*.083+4.6*(w-.5)+1.5*(m-.5);
+ const ridge=Math.pow(.5+.5*Math.sin(p),2.7);
+ const long=Math.pow(.5+.5*Math.sin(a*.027-b*.034+4*n),3.0);
+ field[z*M+x]=2+ridge*(4+12*n*n)+long*(3+8*w)+5*noise(a,b,110,234)+.8*noise(a,b,17,901);
+}
+function sample(x,z){
+ const xx=x/.85,zz=z/.85,ix=Math.floor(xx),iz=Math.floor(zz),u=xx-ix,v=zz-iz;
+ const i=(iz&MASK)*M+(ix&MASK),j=(iz&MASK)*M+((ix+1)&MASK),k=((iz+1)&MASK)*M+(ix&MASK),l=((iz+1)&MASK)*M+((ix+1)&MASK);
+ return lerp(lerp(field[i],field[j],u),lerp(field[k],field[l],u),v);
+}
+function rgba(rgb,a){return 'rgba('+rgb.join(',')+','+a+')'}
+let skyCache=null,grainCanvas=null;
+function resize(){
+ const r=screen.getBoundingClientRect();if(!r.width||!r.height)return;
+ const max=crt?(touch?650:1200):(touch?430:820);
+ const scale=Math.min(1.0,max/Math.max(r.width,r.height));
+ W=Math.max(180,Math.round(r.width*scale));H=Math.max(180,Math.round(r.height*scale));
+ canvas.width=W;canvas.height=H;scene.width=W;scene.height=H;skyCache=null;grainCanvas=null;dirty=true;
+}
+// A continuous cloud panorama, generated once. The cloud bank drifts in
+// world space and wraps cleanly when the observer turns through 360 degrees.
+const cloudW=1280,cloudH=224,cloudDensity=new Float32Array(cloudW*cloudH),cloudShadow=new Float32Array(cloudW*cloudH),cloudLayers=[];
+function periodic(x,y,nx,ny,seed){
+ const u=x*nx,v=y*ny,i=Math.floor(u),j=Math.floor(v);
+ const a=smooth(u-i),b=smooth(v-j),wrap=k=>((k%nx)+nx)%nx;
+ return lerp(lerp(hash(wrap(i)+seed,j),hash(wrap(i+1)+seed,j),a),lerp(hash(wrap(i)+seed,j+1),hash(wrap(i+1)+seed,j+1),a),b);
+}
+for(let y=0;y<cloudH;y++)for(let x=0;x<cloudW;x++){
+ const u=x/cloudW,v=y/cloudH;
+ const cross=periodic(u,v,12,5,400)-.5;
+ const bend=v+.18*(periodic(u,v,8,4,510)-.5)+.07*cross;
+ const n=.49*periodic(u,bend,15,7,145)+.24*periodic(u,bend,31,16,391)+.14*periodic(u,bend,63,34,617)+.08*periodic(u,bend,127,71,905)+.05*periodic(u,bend,253,143,941);
+ const bank=.72+.28*periodic(u,v,5,3,118);
+ const envelope=Math.pow(Math.sin(Math.PI*clamp((v-.06)/.94,0,1)),.75)*bank;
+ const d=clamp((n-.38)*2.35,0,1);
+ const i=y*cloudW+x;
+ cloudDensity[i]=Math.pow(d,1.45)*envelope;
+ cloudShadow[i]=Math.max(0,(periodic(u,bend+.012,31,16,391)-.46))*.20*envelope;
+}
+function cloudTexture(th,state=0){
+ const key=themeIndex*2+state;
+ if(cloudLayers[key])return cloudLayers[key];
+ const c=document.createElement('canvas');c.width=cloudW;c.height=cloudH;const g=c.getContext('2d'),im=g.createImageData(cloudW,cloudH);
+ for(let i=0;i<cloudDensity.length;i++){
+  const x=i%cloudW,y=Math.floor(i/cloudW);
+  let d=cloudDensity[i],sh=cloudShadow[i];
+  if(state){
+   const u=x/cloudW,v=y/cloudH;
+   const sx=(x+cloudW+Math.round(17*(periodic(u,v,5,3,146)-.5)))%cloudW;
+   const sy=clamp(y+Math.round(18*(periodic(u,v,10,5,271)-.5)),0,cloudH-1);
+   const k=sy*cloudW+sx;
+   d=clamp(cloudDensity[k]*(.92+.23*periodic(u,v,13,7,312)),0,1);sh=cloudShadow[k];
+  }
+  const p=i*4;
+  im.data[p]=Math.max(0,th.haze[0]*(.72-sh));im.data[p+1]=Math.max(0,th.haze[1]*(.82-sh));im.data[p+2]=Math.max(0,th.haze[2]*(.82-sh));im.data[p+3]=Math.round(255*d*.57);
+ }
+ g.putImageData(im,0,0);cloudLayers[key]=c;return c;
+}
+function paintClouds(th,horizon,time){
+ const fov=W/H<.9?.95:1.38,visible=cloudW*fov/TAU;
+ const start=(((heading/TAU*cloudW+(reduce?0:time*.7)-visible/2)%cloudW)+cloudW)%cloudW;
+ const height=H*.60,top=horizon-height;
+ const left=Math.min(visible,cloudW-start),dest=W*left/visible;
+ const blend=reduce?0:(.5-.5*Math.cos(time*.043));
+ function draw(img,alpha){
+  if(alpha<.001)return;
+  ctx.globalAlpha=alpha;
+  ctx.drawImage(img,start,0,left,cloudH,0,top,dest,height);
+  if(left<visible)ctx.drawImage(img,0,0,visible-left,cloudH,dest,top,W-dest,height);
+ }
+ ctx.save();draw(cloudTexture(th,0),1-blend);if(blend>.001)draw(cloudTexture(th,1),blend);ctx.restore();
+}
+let filmGrain=null,glassWear=null;
+function textures(){
+ if(!filmGrain){
+  filmGrain=document.createElement('canvas');filmGrain.width=filmGrain.height=192;const g=filmGrain.getContext('2d'),im=g.createImageData(192,192);
+  for(let y=0;y<192;y++)for(let x=0;x<192;x++){
+   const k=(y*192+x)*4,r=hash(x+531,y+97),a=Math.abs(r-.5)*2;
+   const val=r>.5?195:0;
+   im.data[k]=val;im.data[k+1]=val;im.data[k+2]=val;im.data[k+3]=Math.round(23*Math.pow(a,1.7));
+  }
+  g.putImageData(im,0,0);
+ }
+ if(!glassWear){
+  glassWear=document.createElement('canvas');glassWear.width=160;glassWear.height=100;const g=glassWear.getContext('2d'),im=g.createImageData(160,100);
+  for(let y=0;y<100;y++)for(let x=0;x<160;x++){
+   const i=(y*160+x)*4,d=.55*noise(x,y,21,91)+.30*noise(x,y,8,361)+.15*noise(x,y,3,741);
+   im.data[i]=0;im.data[i+1]=0;im.data[i+2]=0;im.data[i+3]=Math.round(clamp((d-.38)*1.25,0,.48)*90);
+  }
+  g.putImageData(im,0,0);
+ }
+}
+function ageSurface(th,time){
+ textures();
+ ctx.drawImage(glassWear,0,0,W,H);
+ const pattern=ctx.createPattern(filmGrain,'repeat');
+ if(pattern){
+  // A small moving raster grain, not the world-space cloud texture.
+  ctx.save();ctx.translate(reduce?0:Math.floor(time*5)%173,reduce?0:Math.floor(time*3)%167);
+  ctx.fillStyle=pattern;ctx.fillRect(-192,-192,W+384,H+384);ctx.restore();
+ }
+ // Rare tiny dropout flecks.
+ const frame=reduce?0:Math.floor(time*6);
+ for(let i=0;i<Math.min(260,W*H/1000);i++){
+  const x=hash(i+839,frame+215)*W,y=hash(i+719,frame+384)*H,r=hash(i,frame+14);
+  ctx.fillStyle=r>.82?rgba(th.phosphor,.105):'rgba(0,0,0,.24)';ctx.fillRect(x,y,r>.94?3.5:1.2,.85);
+ }
+
+}
+function background(th,horizon,time){
+ // Emission from the horizon, not a uniformly illuminated sky.
+ ctx.fillStyle=th.bg;ctx.fillRect(0,0,W,H);
+ const gx=W*(.50+.15*Math.sin(heading*.76));
+ const halo=ctx.createRadialGradient(gx,horizon-4,0,gx,horizon-4,Math.max(W*.63,H*.47));
+ halo.addColorStop(0,rgba(th.haze,.34));halo.addColorStop(.19,rgba(th.sky,.29));halo.addColorStop(.54,rgba(th.sky,.055));halo.addColorStop(1,rgba(th.sky,0));
+ ctx.fillStyle=halo;ctx.fillRect(0,0,W,H);
+ const g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,rgba(th.sky,.14));g.addColorStop(Math.max(.13,Math.min(.8,horizon/H)),rgba(th.haze,.12));g.addColorStop(1,'rgba(0,0,0,.92)');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ paintClouds(th,horizon,time);
+ // Very faint, sparse point emissions. No fake stars or Interface grid.
+ ctx.fillStyle=rgba(th.phosphor,.13);
+ for(let i=0;i<150;i++){const x=hash(i+83,91)*W,y=hash(i,508)*H;if(y<horizon*.92)ctx.fillRect(x,y,.65,.65)}
+}
+const row=[];
+function paint(time){
+ if(!W||!H)return;
+ const th=themes[themeIndex],horizon=H*(.42+pitch*.24),aspect=W/H,fov=aspect<.9?.95:1.38,proj=W/(2*Math.tan(fov/2));
+ background(th,horizon,time);
+ const cos=Math.cos(heading),sin=Math.sin(heading),eye=16.7;
+ const drift=reduce?0:time*.025,ox=215+.12*drift,oz=215-.06*drift;
+ const cols=Math.max(80,Math.min(220,Math.round(W/5))),step=W/cols;
+ // Far cross-sections first; each nearer surface masks all traces behind it.
+ const count=touch?126:172;
+ for(let j=count-1;j>=0;j--){
+  const u=j/(count-1),depth=2.0*Math.pow(104,u),width=depth*Math.tan(fov/2);
+  const leftX=ox+sin*depth-cos*width,leftZ=oz+cos*depth+sin*width;
+  const dx=2*width*cos/cols,dz=-2*width*sin/cols;
+  const haze=1-Math.exp(-depth/105);
+  const beam=.68+.32*Math.cos(depth*.087-time*.18);
+  let min=Infinity,max=-Infinity;
+  for(let k=0;k<=cols;k++){
+   const x=leftX+k*dx,z=leftZ+k*dz;
+   const h=sample(x,z)+.14*Math.sin(x*.56+z*.19+drift*.5);
+   const y=horizon+(eye-h)*proj/depth+(reduce?0:Math.sin(x*.19+z*.11+time*.15)*.16);
+   row[k]=y;min=Math.min(min,y);max=Math.max(max,y);
+  }
+  if(min>H+4)continue;
+  // The surface itself is almost black. Pulses of phosphor reveal the topology.
+  ctx.beginPath();ctx.moveTo(0,row[0]);
+  for(let k=1;k<=cols;k++)ctx.lineTo(k*step,row[k]);
+  ctx.lineTo(W,H+2);ctx.lineTo(0,H+2);ctx.closePath();
+  const shade=.035+.13*haze;
+  ctx.fillStyle=rgba(th.shadow,1);ctx.fill();
+  ctx.fillStyle=rgba(th.sky,shade);ctx.fill();
+  // Variable trace brightness: sparse, irregular luminous pulses, not a wireframe grid.
+  const foreground=1-haze,base=(.25+.65*foreground)*beam;
+  const worn=.76+.24*hash(j+83,18);const trace=base*(j%9===0?1.32:.80)*worn;
+  ctx.beginPath();ctx.moveTo(0,row[0]);
+  for(let k=1;k<=cols;k++)ctx.lineTo(k*step,row[k]);
+  ctx.lineWidth=Math.max(2.5,W*.003);
+  ctx.strokeStyle=rgba(th.ground,trace*.14);ctx.stroke();
+  ctx.lineWidth=Math.max(.5,W*.00067);
+  ctx.strokeStyle=rgba(th.phosphor,Math.min(.92,trace*.92));ctx.stroke();
+  // A slow travelling band of excited phosphor. Follow individual contours,
+  // not a rectangular digital overlay.
+  if(j%3===0){
+   const focus=.5+.43*Math.sin(depth*.021+heading*.93-time*.021);
+   const center=Math.round(cols*focus),radius=Math.round(cols*(.09+.025*Math.sin(j*.37)));
+   const lo=Math.max(0,center-radius),hi=Math.min(cols,center+radius);
+   if(hi>lo){
+    const gradient=ctx.createLinearGradient(lo*step,0,hi*step,0);
+    gradient.addColorStop(0,rgba(th.phosphor,0));gradient.addColorStop(.5,rgba(th.phosphor,.42));gradient.addColorStop(1,rgba(th.phosphor,0));
+    ctx.beginPath();ctx.moveTo(lo*step,row[lo]);for(let k=lo+1;k<=hi;k++)ctx.lineTo(k*step,row[k]);
+    ctx.lineWidth=Math.max(1.7,W*.0023);ctx.strokeStyle=gradient;ctx.stroke();
+   }
+  }
+  // Tiny streaks and points light up the scanning contour, without becoming a UI.
+  if(j%3===0){
+   for(let k=1;k<cols;k++){
+    const p=hash(k+Math.floor(depth*5),j+77);
+    if(p>.964){
+     const x=k*step,y=row[k],a=(.12+.35*foreground)*beam;
+     ctx.fillStyle=rgba(th.phosphor,a);ctx.fillRect(x,y,1.15,Math.max(.65,W*.0009));
+    }
+   }
+  }
+ }
+
+ // Stable microscopic noise + a handful of changing interference specks.
+ const grain= Math.floor(time*6);
+ ctx.fillStyle=rgba(th.phosphor,.07);
+ for(let i=0;i<Math.min(1100,W*H/720);i++){const x=hash(i,grain+941)*W,y=hash(i+342,grain+100)*H;ctx.fillRect(x,y,.65,.65)}
+ ageSurface(th,time);
+ const vignette=ctx.createRadialGradient(W*.5,H*.47,Math.min(W,H)*.18,W*.5,H*.48,Math.hypot(W,H)*.56);
+ vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(.62,'rgba(0,0,0,.06)');vignette.addColorStop(1,'rgba(0,0,0,.76)');
+ ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
+ present(time);
+}
+function setTheme(next){themeIndex=(next+themes.length)%themes.length;const t=themes[themeIndex];for(const k of ['bg','ink','sub','line','glow'])document.documentElement.style.setProperty('--'+k,t[k]);$('palette').setAttribute('aria-label','Change phosphor colour: '+['green','indigo','amber'][themeIndex]);dirty=true;try{localStorage.setItem('horizon-phosphor-v4',themeIndex)}catch{}}
+try{setTheme(+localStorage.getItem('horizon-phosphor-v4')||0)}catch{setTheme(0)}
+function loop(now){requestAnimationFrame(loop);if(document.hidden)return;const elapsed=(now-boot)/1000,interval=reduce?180:(crt?(drag?32:55):(drag?65:125));if(!dirty&&now-frameAt<interval)return;frameAt=now;heading+= (targetHead-heading)*.23;pitch+=(targetPitch-pitch)*.23;paint(elapsed);dirty=false;if(now-lastStatus>150){lastStatus=now;updateViewSound(false,elapsed)}}
+initCRT();new ResizeObserver(resize).observe(screen);resize();requestAnimationFrame(loop);
+screen.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,h:targetHead,p:targetPitch};screen.setPointerCapture(e.pointerId);screen.classList.add('drag');dirty=true;});
+screen.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;targetHead=drag.h-(e.clientX-drag.x)*.0048;targetPitch=clamp(drag.p+(e.clientY-drag.y)*.005,-.75,.75);dirty=true;});
+function release(e){if(drag&&e.pointerId===drag.id){drag=null;screen.classList.remove('drag')}}
+screen.addEventListener('pointerup',release);screen.addEventListener('pointercancel',release);screen.addEventListener('lostpointercapture',release);
+screen.addEventListener('wheel',e=>{e.preventDefault();targetHead+=e.deltaX*.003;targetPitch=clamp(targetPitch+e.deltaY*.001,-.75,.75);dirty=true},{passive:false});
+screen.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){targetHead+=(e.key==='ArrowLeft'?-.12:.12);dirty=true;e.preventDefault()}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){targetPitch=clamp(targetPitch+(e.key==='ArrowUp'?-.08:.08),-.75,.75);dirty=true;e.preventDefault()}else if(e.key===' '){e.preventDefault();toggleSound()}});
+$('palette').addEventListener('click',()=>setTheme(themeIndex+1));
+// The recording is decoded once and looped continuously by the audio clock.
+// Only an 80ms overlap at the circular boundary is blended; the arrangement is untouched.
+const audio=$('audio');let objectURL,loading=false,ac=null,buffer=null,source=null,gain=null,startAt=0,offset=0,transport='none',attempt=0;
+function bytes(){
+ const raw=atob(window.HORIZON_SIGNAL),data=new Uint8Array(raw.length);
+ for(let i=0;i<raw.length;i++)data[i]=raw.charCodeAt(i);
+ return data;
+}
+function initMedia(){
+ if(audio.src)return;
+ if(window.HORIZON_SIGNAL){objectURL=URL.createObjectURL(new Blob([bytes()],{type:'audio/mp4'}));audio.src=objectURL;}
+ else audio.src='horizon-v2.m4a';
+}
+function circular(decoded){
+ const rate=decoded.sampleRate,n=Math.min(decoded.length,Math.round(238*rate)),fade=Math.min(Math.round(rate*.08),Math.floor(n/4)),length=n-fade;
+ const out=ac.createBuffer(decoded.numberOfChannels,length,rate);
+ for(let ch=0;ch<decoded.numberOfChannels;ch++){
+  const a=decoded.getChannelData(ch),b=out.getChannelData(ch);
+  b.set(a.subarray(0,length));
+  for(let j=0;j<fade;j++){
+   const t=j/(fade-1),w=t*t*(3-2*t);b[j]=a[length+j]*(1-w)+a[j]*w;
+  }
+ }
+ return out;
+}
+function position(){return transport==='buffer'&&buffer?(offset+Math.max(0,ac.currentTime-startAt))%buffer.duration:audio.currentTime||offset||0;}
+// Audio is always the same gapless 0205 bed. A slow, continuous map of
+// the viewpoint colours it and reveals two very quiet parallel perspectives.
+let soundGraph=null;
+function makeSoundGraph(){
+ const low=ac.createBiquadFilter(),high=ac.createBiquadFilter(),deep=ac.createBiquadFilter(),air=ac.createBiquadFilter();
+ low.type='lowshelf';low.frequency.value=340;
+ high.type='highshelf';high.frequency.value=1800;
+ deep.type='lowpass';deep.frequency.value=450;deep.Q.value=.58;
+ air.type='highpass';air.frequency.value=1050;air.Q.value=.58;
+ const shadow=ac.createGain(),light=ac.createGain(),bus=ac.createGain();
+ shadow.gain.value=0;light.gain.value=0;bus.gain.value=.94;
+ const shadowSource=ac.createBufferSource(),lightSource=ac.createBufferSource();
+ for(const alt of [shadowSource,lightSource]){alt.buffer=buffer;alt.loop=true;alt.loopStart=0;alt.loopEnd=buffer.duration;}
+ source.connect(low);low.connect(high);high.connect(bus);
+ shadowSource.connect(deep);deep.connect(shadow);shadow.connect(bus);
+ lightSource.connect(air);air.connect(light);light.connect(bus);
+ let pan=null;
+ if(ac.createStereoPanner){pan=ac.createStereoPanner();bus.connect(pan);pan.connect(gain);}else bus.connect(gain);
+ soundGraph={low,high,deep,air,shadow,light,bus,pan,shadowSource,lightSource};
+}
+function updateViewSound(immediate=false,time=(performance.now()-boot)/1000){
+ if(!soundGraph||!ac)return;
+ // All controls live in the geography; rotating or looking up/down exposes
+ // different spectral textures. Quiet movement continues while stationary.
+ const angle=heading-4.83,p=clamp(pitch/.75,-1,1);
+ const east=Math.sin(angle),far=(1-Math.cos(angle))*.5;
+ const terrain=sample(215+Math.sin(heading)*63,215+Math.cos(heading)*63);
+ const ridge=clamp((terrain-9)/7,-1,1);
+ const motion=Math.sin(time*.013)*.10;
+ const low=clamp(-p*.78-east*.45-ridge*.22+motion,-1,1);
+ const bright=clamp(p*.76+east*.48+ridge*.23-motion,-1,1);
+ const now=ac.currentTime;
+ function ramp(param,value){
+  if(!param)return;
+  if(immediate)param.setValueAtTime(value,now);
+  else param.setTargetAtTime(value,now,4.5);
+ }
+ ramp(soundGraph.low.gain,low*2.8);
+ ramp(soundGraph.high.gain,bright*3.0);
+ ramp(soundGraph.shadow.gain,.018+(.08*far+.066*Math.max(0,low)));
+ ramp(soundGraph.light.gain,.012+(.056*far+.070*Math.max(0,bright)));
+ if(soundGraph.pan)ramp(soundGraph.pan.pan,east*.105);
+}
+function disposeSoundGraph(){
+ if(!soundGraph)return;
+ for(const a of [soundGraph.shadowSource,soundGraph.lightSource]){try{a.stop();a.disconnect()}catch{}}
+ for(const k of ['low','high','deep','air','shadow','light','bus','pan']){try{soundGraph[k]?.disconnect()}catch{}}
+ soundGraph=null;
+}
+
+function stopSource(){disposeSoundGraph();if(source){try{source.stop();source.disconnect()}catch{}source=null;}if(gain){try{gain.disconnect()}catch{}gain=null;}}
+function startBuffer(at){
+ audio.pause();stopSource();
+ source=ac.createBufferSource();source.buffer=buffer;source.loop=true;source.loopStart=0;source.loopEnd=buffer.duration;
+ gain=ac.createGain();gain.gain.setValueAtTime(0,ac.currentTime);gain.gain.linearRampToValueAtTime(1,ac.currentTime+.12);
+ makeSoundGraph();gain.connect(ac.destination);
+ offset=((at%buffer.duration)+buffer.duration)%buffer.duration;startAt=ac.currentTime;
+ updateViewSound(true);
+ // Every perspective is clocked to the same seamless circular recording.
+ const when=ac.currentTime+.025;
+ startAt=when;source.start(when,offset);
+ soundGraph.shadowSource.start(when,(offset+73)%buffer.duration);
+ soundGraph.lightSource.start(when,(offset+137)%buffer.duration);
+ transport='buffer';
+}
+async function startNative(at){
+ initMedia();stopSource();
+ if(at>0){try{audio.currentTime=at}catch{}}
+ await audio.play();transport='native';
+}
+function mark(on){
+ playing=on;$('sound').setAttribute('aria-pressed',String(on));$('sound').removeAttribute('aria-busy');
+ $('sound').classList[on?'add':'remove']('playing');$('sound').setAttribute('aria-label',on?'Pause sound':'Start sound');
+ try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'Horizon / 0205',artist:'Yorkshire Modular Society',album:'Spaces'});navigator.mediaSession.playbackState=on?'playing':'paused';}}catch{}
+}
+async function play(){
+ if(loading||playing)return;loading=true;const id=++attempt;$('sound').setAttribute('aria-busy','true');$('sound').setAttribute('aria-label','Starting sound');
+ try{if('audioSession' in navigator)navigator.audioSession.type='playback'}catch{}
+ try{
+  const C=window.AudioContext||window.webkitAudioContext;
+  if(!C)throw Error('AudioContext unavailable');
+  if(!ac)ac=new C();
+  await ac.resume();
+  if(!buffer){
+   const data=window.HORIZON_SIGNAL?bytes().buffer:await (await fetch('horizon-v2.m4a')).arrayBuffer();
+   buffer=circular(await ac.decodeAudioData(data));
+  }
+  if(id!==attempt)return;
+  if(ac.state!=='running')throw Error('Audio clock suspended');
+  startBuffer(offset);mark(true);
+ }catch(e){
+  if(id!==attempt)return;
+  try{await startNative(offset);if(id===attempt)mark(true);else audio.pause()}catch(err){$('sound').removeAttribute('aria-busy');$('sound').setAttribute('aria-label','Sound unavailable; tap to retry');console.warn('Horizon audio',err);}
+ }finally{if(id===attempt)loading=false;}
+}
+function pause(){
+ ++attempt;loading=false;offset=position();stopSource();audio.pause();transport='none';mark(false);
+}
+function toggleSound(){playing||loading?pause():play()}
+$('sound').addEventListener('click',toggleSound);
+audio.addEventListener('error',()=>{if(transport==='native'){mark(false);$('sound').removeAttribute('aria-busy');$('sound').setAttribute('aria-label','Sound unavailable; tap to retry');}});
+if('mediaSession' in navigator){try{navigator.mediaSession.setActionHandler('play',play);navigator.mediaSession.setActionHandler('pause',pause);navigator.mediaSession.setActionHandler('stop',pause)}catch{}}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)return;
+ dirty=true;
+ if(playing&&transport==='buffer'&&ac&&ac.state!=='running')ac.resume().catch(()=>{});
+});
+
+})();
+</script>
+</body>
+</html>
