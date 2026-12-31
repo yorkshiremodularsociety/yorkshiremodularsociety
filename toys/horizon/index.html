@@ -439,6 +439,7 @@ $('palette').addEventListener('click',()=>setTheme(themeIndex+1));
 // The recording is decoded once and looped continuously by the audio clock.
 // Only an 80ms overlap at the circular boundary is blended; the arrangement is untouched.
 const audio=$('audio');let objectURL,loading=false,ac=null,buffer=null,source=null,gain=null,startAt=0,offset=0,transport='none',attempt=0;
+const fadeInSeconds=2.8,fadeOutSeconds=2.5;let fadeStop=0,nativeFade=0,masterFade=null;
 function bytes(){
  const raw=atob(window.HORIZON_SIGNAL),data=new Uint8Array(raw.length);
  for(let i=0;i<raw.length;i++)data[i]=raw.charCodeAt(i);
@@ -519,11 +520,35 @@ function disposeSoundGraph(){
  soundGraph=null;
 }
 
-function stopSource(){disposeSoundGraph();if(source){try{source.stop();source.disconnect()}catch{}source=null;}if(gain){try{gain.disconnect()}catch{}gain=null;}}
+// Master envelope is independent of the spatial mix, so even a quick
+// toggle never produces a discontinuity or restarts the current sound.
+function cancelFadeStop(){
+ if(fadeStop){clearTimeout(fadeStop);fadeStop=0;}
+ if(nativeFade){clearInterval(nativeFade);nativeFade=0;}
+}
+function fadeMaster(to,seconds){
+ if(!gain||!ac)return 0;
+ const now=ac.currentTime, g=gain.gain, f=masterFade;
+ const held=f?f.from+(f.to-f.from)*clamp((now-f.start)/Math.max(.001,f.end-f.start),0,1):g.value;
+ g.cancelScheduledValues(now);g.setValueAtTime(held,now);
+ const end=now+seconds;g.linearRampToValueAtTime(to,end);
+ masterFade={from:held,to,start:now,end};
+ return end;
+}
+function fadeNative(to,seconds,done){
+ if(nativeFade){clearInterval(nativeFade);nativeFade=0;}
+ const from=audio.volume,start=performance.now();
+ nativeFade=setInterval(()=>{
+  const t=clamp((performance.now()-start)/(seconds*1000),0,1);
+  try{audio.volume=from+(to-from)*t}catch{}
+  if(t>=1){clearInterval(nativeFade);nativeFade=0;if(done)done();}
+ },40);
+}
+function stopSource(){masterFade=null;disposeSoundGraph();if(source){try{source.stop();source.disconnect()}catch{}source=null;}if(gain){try{gain.disconnect()}catch{}gain=null;}}
 function startBuffer(at){
  audio.pause();stopSource();
  source=ac.createBufferSource();source.buffer=buffer;source.loop=true;source.loopStart=0;source.loopEnd=buffer.duration;
- gain=ac.createGain();gain.gain.setValueAtTime(0,ac.currentTime);gain.gain.linearRampToValueAtTime(1,ac.currentTime+.12);
+ gain=ac.createGain();gain.gain.setValueAtTime(0,ac.currentTime);masterFade={from:0,to:0,start:ac.currentTime,end:ac.currentTime};fadeMaster(1,fadeInSeconds);
  makeSoundGraph();gain.connect(ac.destination);
  offset=((at%buffer.duration)+buffer.duration)%buffer.duration;startAt=ac.currentTime;
  updateViewSound(true);
@@ -537,7 +562,7 @@ function startBuffer(at){
 async function startNative(at){
  initMedia();stopSource();
  if(at>0){try{audio.currentTime=at}catch{}}
- await audio.play();transport='native';
+ try{audio.volume=0}catch{};await audio.play();transport='native';fadeNative(1,fadeInSeconds);
 }
 function mark(on){
  playing=on;$('sound').setAttribute('aria-pressed',String(on));$('sound').removeAttribute('aria-busy');
@@ -545,9 +570,11 @@ function mark(on){
  try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'Horizon / 0205',artist:'Yorkshire Modular Society',album:'Spaces'});navigator.mediaSession.playbackState=on?'playing':'paused';}}catch{}
 }
 async function play(){
- if(loading||playing)return;loading=true;const id=++attempt;$('sound').setAttribute('aria-busy','true');$('sound').setAttribute('aria-label','Starting sound');
+ if(loading||playing)return;cancelFadeStop();loading=true;const id=++attempt;$('sound').setAttribute('aria-busy','true');$('sound').setAttribute('aria-label','Starting sound');
  try{if('audioSession' in navigator)navigator.audioSession.type='playback'}catch{}
  try{
+  if(transport==='buffer'&&source&&gain&&ac){await ac.resume();if(id!==attempt)return;fadeMaster(1,fadeInSeconds);mark(true);return;}
+  if(transport==='native'&&!audio.paused){fadeNative(1,fadeInSeconds);mark(true);return;}
   const C=window.AudioContext||window.webkitAudioContext;
   if(!C)throw Error('AudioContext unavailable');
   if(!ac)ac=new C();
@@ -565,7 +592,19 @@ async function play(){
  }finally{if(id===attempt)loading=false;}
 }
 function pause(){
- ++attempt;loading=false;offset=position();stopSource();audio.pause();transport='none';mark(false);
+ const id=++attempt;loading=false;cancelFadeStop();mark(false);
+ if(transport==='buffer'&&source&&gain&&ac){
+  const end=fadeMaster(0,fadeOutSeconds);
+  const finish=()=>{
+   if(id!==attempt||playing)return;
+   // Audio time, not wall time, defines the end of the envelope.
+   if(ac.state==='running'&&ac.currentTime<end-.025){fadeStop=setTimeout(finish,Math.max(40,(end-ac.currentTime)*1000));return;}
+   fadeStop=0;offset=position();stopSource();audio.pause();transport='none';
+  };
+  fadeStop=setTimeout(finish,fadeOutSeconds*1000+40);
+ }else if(transport==='native'&&!audio.paused){
+  fadeNative(0,fadeOutSeconds,()=>{if(id!==attempt||playing)return;offset=position();audio.pause();transport='none';});
+ }else{offset=position();stopSource();audio.pause();transport='none';}
 }
 function toggleSound(){playing||loading?pause():play()}
 $('sound').addEventListener('click',toggleSound);
