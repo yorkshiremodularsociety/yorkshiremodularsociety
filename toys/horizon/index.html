@@ -467,48 +467,55 @@ function position(){return transport==='buffer'&&buffer?(offset+Math.max(0,ac.cu
 let soundGraph=null;
 function makeSoundGraph(){
  const low=ac.createBiquadFilter(),high=ac.createBiquadFilter(),deep=ac.createBiquadFilter(),air=ac.createBiquadFilter();
- low.type='lowshelf';low.frequency.value=340;
- high.type='highshelf';high.frequency.value=1800;
- deep.type='lowpass';deep.frequency.value=450;deep.Q.value=.58;
- air.type='highpass';air.frequency.value=1050;air.Q.value=.58;
- const shadow=ac.createGain(),light=ac.createGain(),bus=ac.createGain();
+ low.type='lowshelf';low.frequency.value=450;
+ high.type='highshelf';high.frequency.value=1250;
+ deep.type='lowpass';deep.frequency.value=1050;deep.Q.value=.62;
+ air.type='highpass';air.frequency.value=620;air.Q.value=.62;
+ const shadow=ac.createGain(),light=ac.createGain(),bed=ac.createGain(),bus=ac.createGain();
  shadow.gain.value=0;light.gain.value=0;bus.gain.value=.94;
  const shadowSource=ac.createBufferSource(),lightSource=ac.createBufferSource();
  for(const alt of [shadowSource,lightSource]){alt.buffer=buffer;alt.loop=true;alt.loopStart=0;alt.loopEnd=buffer.duration;}
- source.connect(low);low.connect(high);high.connect(bus);
+ source.connect(low);low.connect(high);high.connect(bed);bed.connect(bus);
  shadowSource.connect(deep);deep.connect(shadow);shadow.connect(bus);
  lightSource.connect(air);air.connect(light);light.connect(bus);
  let pan=null;
  if(ac.createStereoPanner){pan=ac.createStereoPanner();bus.connect(pan);pan.connect(gain);}else bus.connect(gain);
- soundGraph={low,high,deep,air,shadow,light,bus,pan,shadowSource,lightSource};
+ soundGraph={low,high,deep,air,shadow,light,bed,bus,pan,shadowSource,lightSource};
 }
 function updateViewSound(immediate=false,time=(performance.now()-boot)/1000){
  if(!soundGraph||!ac)return;
- // All controls live in the geography; rotating or looking up/down exposes
- // different spectral textures. Quiet movement continues while stationary.
+ // A continuous spatial mix. Keep the familiar bed at the original viewpoint,
+ // then reveal contrasting, clock-synchronised sections as the view changes.
  const angle=heading-4.83,p=clamp(pitch/.75,-1,1);
- const east=Math.sin(angle),far=(1-Math.cos(angle))*.5;
+ const east=Math.sin(angle);
  const terrain=sample(215+Math.sin(heading)*63,215+Math.cos(heading)*63);
  const ridge=clamp((terrain-9)/7,-1,1);
- const motion=Math.sin(time*.013)*.10;
- const low=clamp(-p*.78-east*.45-ridge*.22+motion,-1,1);
- const bright=clamp(p*.76+east*.48+ridge*.23-motion,-1,1);
+ const distance=clamp(Math.hypot(Math.sin(angle*.5)*1.8,p*1.15),0,1);
+ const travel=smooth(distance);
+ const bias=clamp(.88*east+.78*p+.16*ridge+.035*Math.sin(time*.013),-1,1);
+ const bright=(bias+1)*.5;
  const now=ac.currentTime;
  function ramp(param,value){
   if(!param)return;
   if(immediate)param.setValueAtTime(value,now);
-  else param.setTargetAtTime(value,now,4.5);
+  else param.setTargetAtTime(value,now,drag?.38:.85);
  }
- ramp(soundGraph.low.gain,low*2.8);
- ramp(soundGraph.high.gain,bright*3.0);
- ramp(soundGraph.shadow.gain,.018+(.08*far+.066*Math.max(0,low)));
- ramp(soundGraph.light.gain,.012+(.056*far+.070*Math.max(0,bright)));
- if(soundGraph.pan)ramp(soundGraph.pan.pan,east*.105);
+ // Keep the underlying piece present everywhere. The offset sections are
+ // audible in the midrange as well as the low end, including phone speakers.
+ ramp(soundGraph.bed.gain,1-.39*travel);
+ ramp(soundGraph.bus.gain,.94-.09*travel);
+ ramp(soundGraph.low.gain,-bias*4.6*travel);
+ ramp(soundGraph.high.gain,bias*5.8*travel);
+ ramp(soundGraph.shadow.gain,.018+travel*(.075+.40*(1-bright)));
+ ramp(soundGraph.light.gain,.012+travel*(.075+.36*bright));
+ ramp(soundGraph.deep.frequency,750+450*(1-bright));
+ ramp(soundGraph.air.frequency,490+450*bright);
+ if(soundGraph.pan)ramp(soundGraph.pan.pan,east*.16*travel);
 }
 function disposeSoundGraph(){
  if(!soundGraph)return;
  for(const a of [soundGraph.shadowSource,soundGraph.lightSource]){try{a.stop();a.disconnect()}catch{}}
- for(const k of ['low','high','deep','air','shadow','light','bus','pan']){try{soundGraph[k]?.disconnect()}catch{}}
+ for(const k of ['low','high','deep','air','shadow','light','bed','bus','pan']){try{soundGraph[k]?.disconnect()}catch{}}
  soundGraph=null;
 }
 
