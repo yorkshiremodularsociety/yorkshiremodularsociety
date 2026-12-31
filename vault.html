@@ -161,9 +161,12 @@ body{
 }
 .listen-button:hover,.listen-link:hover{color:#fff}
 .listen-button:focus-visible,.listen-link:focus-visible,.arrow:focus-visible{outline:1px solid var(--fg);outline-offset:5px}
-#listening{margin-top:35px;max-width:440px}
+#listening{margin-top:35px;max-width:100%}
 #listening[hidden]{display:none}
-#player{display:block;border:0;width:100%;height:120px;max-width:100%;background:transparent}
+#player{display:block;border:0;width:100%;aspect-ratio:16/9;max-width:100%;background:#04050a}
+.transmission-label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px;color:var(--muted);font-size:13px}
+.transmission-label a{color:var(--fg);text-decoration:none}
+.transmission-label a:hover{text-decoration:underline}
 .listen-actions{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:20px}
 .listen-link{color:var(--muted);font-size:13px}
 </style>
@@ -180,7 +183,7 @@ body{
   </div>
 
   <div class="muted">
-    Exclusively via Bandcamp.
+    Full archive exclusively via Bandcamp.
   </div>
 
   <div class="options">
@@ -189,10 +192,11 @@ body{
   </div>
 
   <div id="listening" hidden>
-    <iframe id="player" title="Bandcamp player" allow="autoplay"></iframe>
+    <div class="transmission-label"><a href="https://www.youtube.com/playlist?list=PLbriabcmm05g" target="_blank" rel="noopener">Transmissions from the Vault ↗</a><span id="film-label"></span></div>
+    <iframe id="player" title="Transmissions from the Vault" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
     <div class="listen-actions">
       <button class="listen-button" id="wander" type="button">Wander ↝</button>
-      <a id="track-link" class="listen-link" href="https://yorkshiremodularsociety.bandcamp.com" target="_blank" rel="noopener">Bandcamp ↗</a>
+      <a id="track-link" class="listen-link" href="https://www.youtube.com/playlist?list=PLbriabcmm05g" target="_blank" rel="noopener">YouTube ↗</a>
     </div>
   </div>
 
@@ -200,16 +204,17 @@ body{
 
 </main>
 <script>
-const tracks = [{"title":"YMS_0119","url":"https://yorkshiremodularsociety.bandcamp.com/album/yms-0119","embed":"https://bandcamp.com/EmbeddedPlayer/v=2/album=2075385311/size=large/bgcol=333333/linkcol=e6ebff/tracklist=false/artwork=small/"},{"title":"YMS_0230","url":"https://yorkshiremodularsociety.bandcamp.com/album/yms-0230","embed":"https://bandcamp.com/EmbeddedPlayer/v=2/album=3128619235/size=large/bgcol=333333/linkcol=e6ebff/tracklist=false/artwork=small/"},{"title":"YMS_0231","url":"https://yorkshiremodularsociety.bandcamp.com/album/yms-0231","embed":"https://bandcamp.com/EmbeddedPlayer/v=2/album=582630938/size=large/bgcol=333333/linkcol=e6ebff/tracklist=false/artwork=small/"},{"title":"YMS_0231b","url":"https://yorkshiremodularsociety.bandcamp.com/album/yms-0231b","embed":"https://bandcamp.com/EmbeddedPlayer/v=2/album=3844033944/size=large/bgcol=333333/linkcol=e6ebff/tracklist=false/artwork=small/"},{"title":"YMS_0231c","url":"https://yorkshiremodularsociety.bandcamp.com/album/yms-0231c","embed":"https://bandcamp.com/EmbeddedPlayer/v=2/album=2963271982/size=large/bgcol=333333/linkcol=e6ebff/tracklist=false/artwork=small/"},{"title":"YMS_0334","url":"https://yorkshiremodularsociety.bandcamp.com/album/yms-0334","embed":"https://bandcamp.com/EmbeddedPlayer/v=2/album=1205938452/size=large/bgcol=333333/linkcol=e6ebff/tracklist=false/artwork=small/"},{"title":"YMS_0061","url":"https://yorkshiremodularsociety.bandcamp.com/album/yms-0061","embed":"https://bandcamp.com/EmbeddedPlayer/v=2/album=3487337872/size=large/bgcol=333333/linkcol=e6ebff/tracklist=false/artwork=small/"},{"title":"YMS_0341","url":"https://yorkshiremodularsociety.bandcamp.com/album/yms-0341","embed":"https://bandcamp.com/EmbeddedPlayer/v=2/album=2705626478/size=large/bgcol=333333/linkcol=e6ebff/tracklist=false/artwork=small/"},{"title":"YMS_0218","url":"https://yorkshiremodularsociety.bandcamp.com/album/yms-0218","embed":"https://bandcamp.com/EmbeddedPlayer/v=2/album=1791873913/size=large/bgcol=333333/linkcol=e6ebff/tracklist=false/artwork=small/"},{"title":"YMS_0344","url":"https://yorkshiremodularsociety.bandcamp.com/album/yms-0344","embed":"https://bandcamp.com/EmbeddedPlayer/v=2/album=998548571/size=large/bgcol=333333/linkcol=e6ebff/tracklist=false/artwork=small/"},{"title":"YMS_0192","url":"https://yorkshiremodularsociety.bandcamp.com/album/yms-0192","embed":"https://bandcamp.com/EmbeddedPlayer/v=2/album=716418318/size=large/bgcol=333333/linkcol=e6ebff/tracklist=false/artwork=small/"},{"title":"YMS_0325","url":"https://yorkshiremodularsociety.bandcamp.com/album/yms-0325","embed":"https://bandcamp.com/EmbeddedPlayer/v=2/album=1715680098/size=large/bgcol=333333/linkcol=e6ebff/tracklist=false/artwork=small/"},{"title":"New Snowfall Covers Multi-Coloured Homes on a Blue Frozen Pond","url":"https://yorkshiremodularsociety.bandcamp.com/album/new-snowfall-covers-multi-coloured-homes-on-a-blue-frozen-pond","embed":"https://bandcamp.com/EmbeddedPlayer/v=2/album=2398019532/size=large/bgcol=333333/linkcol=e6ebff/tracklist=false/artwork=small/"}];
+const tracks = [{"id":"v2nBIAQbvHo","number":"0218","title":"Modular Ambient with Rain & Birdsong"},{"id":"x43oOlDwsZU","number":"0205","title":"Deep Ambient Drone for Late-Night Listening"},{"id":"025wx-jlz78","number":"0325","title":"Tape Echoes & Slowly Evolving Ambient Synths"},{"id":"SBcfaoop9bc","number":"0344","title":"Dark Industrial Ambient & Drone Soundscape"},{"id":"vmVWOLkv6Oc","number":"0021","title":"Pastoral Ambient with Birdsong"}];
 const get = id => document.getElementById(id);
 const player = get('player'), panel = get('listening'), discover = get('discover');
-let selected = tracks.findIndex(t => t.title === 'YMS_0218');
+let selected = tracks.findIndex(t => t.number === '0218');
 let bag = [];
 function showTrack(){
   const t = tracks[selected];
-  player.title = 'Bandcamp player for ' + t.title;
-  player.src = t.embed;
-  get('track-link').href = t.url;
+  player.title = t.number + ' | ' + t.title;
+  player.src = 'https://www.youtube-nocookie.com/embed/' + t.id + '?rel=0';
+  get('film-label').textContent = t.number;
+  get('track-link').href = 'https://youtu.be/' + t.id;
 }
 function reveal(){
   if(!panel.hidden) return;
