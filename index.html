@@ -63,11 +63,16 @@ body{
   transform:translateY(10px);
 }
 
+.logo-trigger {
+  display:block;width:100%;margin:0 auto 64px;padding:0;appearance:none;
+  border:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.logo-trigger:focus-visible{outline:1px solid var(--muted);outline-offset:8px;border-radius:2px}
 .logo {
   display: block;
   width: 100%;
   height: auto;
-  margin: 0 auto 64px;
+  margin: 0;
   opacity: 0;
   animation: logo-arrive 3s ease-out forwards;
 }
@@ -125,22 +130,25 @@ body{
 }
 @media (max-height:760px){
   body{padding:40px 28px;overflow-y:auto;}
-  .logo{margin-bottom:42px;}
+  .logo-trigger{margin-bottom:42px;}
   .links{gap:22px;}
 }
 </style>
 </head>
 
 <body>
-<div class="yms-home-field" data-yms-field data-hue="225" data-seed="19" aria-hidden="true"></div>
+<div class="yms-home-field" data-yms-field data-ripple data-hue="225" data-seed="19" aria-hidden="true"></div>
 
 <main class="wrap">
 
- <img
+ <button class="logo-trigger" type="button" data-yms-ripple aria-label="Yorkshire Modular Society — create a ripple">
+  <img
     src="/yms-logo-optimized.webp"
     alt="Yorkshire Modular Society"
     class="logo"
+    draggable="false"
   >
+ </button>
 
 <nav class="links">
   <a href="/vault.html">YMS Vault</a>
@@ -152,6 +160,6 @@ body{
 
 </main>
 
-<script src="/ambient-field.js" defer></script>
+<script src="/ambient-field.js?v=logo-ripple-1" defer></script>
 </body>
 </html>
