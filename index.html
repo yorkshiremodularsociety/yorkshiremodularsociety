@@ -53,6 +53,25 @@ body{
 /* Shared generated atmosphere; also provides a solid fallback. */
 .yms-home-field{position:fixed;inset:0;z-index:0;pointer-events:none;background:#04050a;}
 
+.logo-ripple{
+  position:absolute;z-index:3;width:280px;height:280px;border-radius:50%;
+  pointer-events:none;opacity:0;
+  background:radial-gradient(circle closest-side,transparent 45%,rgba(0,0,0,.035) 51%,rgba(190,204,222,.13) 59%,rgba(190,204,222,.045) 68%,transparent 80%);
+  will-change:transform,opacity;
+  animation:logo-ripple-expand 3s cubic-bezier(.15,.45,.35,1) both, logo-ripple-fade 3s linear both;
+}
+@keyframes logo-ripple-expand{
+  from{transform:translate(-50%,-50%) scale(.03)}
+  to{transform:translate(-50%,-50%) scale(var(--ripple-scale))}
+}
+@keyframes logo-ripple-fade{
+  0%{opacity:0}
+  12%{opacity:.9}
+  55%{opacity:.55}
+  100%{opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.logo-ripple{display:none}}
+
 .wrap{
   width:100%;
   max-width:var(--max);
@@ -137,7 +156,7 @@ body{
 </head>
 
 <body>
-<div class="yms-home-field" data-yms-field data-ripple data-hue="225" data-seed="19" aria-hidden="true"></div>
+<div class="yms-home-field" data-yms-field data-hue="225" data-seed="19" aria-hidden="true"></div>
 
 <main class="wrap">
 
@@ -160,6 +179,32 @@ body{
 
 </main>
 
-<script src="/ambient-field.js?v=logo-ripple-1" defer></script>
+<script src="/ambient-field.js?v=logo-ripple-2" defer></script>
+<script>
+(() => {
+  const field = document.querySelector('[data-yms-field]');
+  const logo = document.querySelector('[data-yms-ripple]');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const active = new Set();
+  logo.addEventListener('click', event => {
+    if (reduced.matches || active.size >= 8) return;
+    const bounds = field.getBoundingClientRect();
+    const button = logo.getBoundingClientRect();
+    const x = (event.detail === 0 ? button.left + button.width / 2 : event.clientX) - bounds.left;
+    const y = (event.detail === 0 ? button.top + button.height / 2 : event.clientY) - bounds.top;
+    const distance = Math.hypot(Math.max(x,bounds.width-x),Math.max(y,bounds.height-y));
+    const wave = document.createElement('div');
+    wave.className = 'logo-ripple';
+    wave.style.left = x + 'px';
+    wave.style.top = y + 'px';
+    wave.style.setProperty('--ripple-scale', String(Math.max(1,distance / 77)));
+    active.add(wave);
+    const remove = () => { active.delete(wave); wave.remove(); };
+    wave.addEventListener('animationend', remove, {once:true});
+    setTimeout(remove, 3200);
+    field.appendChild(wave);
+  });
+})();
+</script>
 </body>
 </html>
